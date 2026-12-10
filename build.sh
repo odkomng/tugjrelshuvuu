@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
   echo "<script>"
   echo "(()=>{"
   echo "'use strict';"
-  for f in src/b_core.js src/c_font.js src/d_sprites.js src/e_bg.js src/f_audio.js src/g_world.js src/h_draw.js src/i_ui.js src/j_main.js; do cat "$f"; echo; done
+  for f in src/b_core.js src/c_font.js src/d_sprites.js src/e_bg.js src/f_audio.js src/g_world.js src/h_draw.js src/i_ui.js src/i2_rank.js src/j_main.js; do cat "$f"; echo; done
   echo "})();"
   echo "</script>"
   echo "</body>"
@@ -14,6 +14,7 @@ cd "$(dirname "$0")"
 } > index.html
 node -e "
 const fs=require('fs');const h=fs.readFileSync('index.html','utf8');
-const m=h.match(/<script>([\s\S]*)<\/script>/);
-try{new Function(m[1]);console.log('JS syntax OK, bytes:',h.length)}catch(e){console.log('SYNTAX ERROR:',e.message)}
+const blocks=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);let ok=true;
+for(const b of blocks){try{new Function(b)}catch(e){ok=false;console.log('SYNTAX ERROR:',e.message)}}
+if(ok)console.log('JS syntax OK ('+blocks.length+' scripts), bytes:',h.length)
 "

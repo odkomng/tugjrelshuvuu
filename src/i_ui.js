@@ -36,13 +36,13 @@ function drawMenu(){
   for(let i=0;i<3;i++){ctx.globalAlpha=0.5-i*0.14;cdisc(58-i*9,by0+bob+4+i,2-(i>1?1:0),'#ffffff')}ctx.globalAlpha=1;
   drawBirdAt(P.skin,0,80,by0+bob,-0.12,[0,1,2,1][Math.floor(T*9)%4],1);
   ctx.drawImage(S.icons.o2,112,snap(by0+4+Math.sin(T*3)*2));ctx.drawImage(S.icons.o2,136,snap(by0+22+Math.sin(T*3+1)*2));
-  const by=Math.round(214+TOP*0.9);
-  if(btn('play',46,by,124,30,'Тоглох',{s:2,key:'Enter'}))setScreen('modes');
+  const by=Math.round(206+TOP*0.9);
+  if(btn('play',46,by,124,30,'Тоглох',{s:2,key:'Enter'})){if(!P.name&&!P.nskip)openName(()=>setScreen('modes'));else setScreen('modes')}
   if(btn('shop',12,by+38,94,22,'Дүрүүд',{c:'blue',s:1.5}))setScreen('shop');
   if(btn('ms',110,by+38,94,22,'Даалгавар',{c:'blue',s:1.5}))setScreen('missions');
   const md=P.ms.list.filter(m=>m.done).length;rect('#0a0d12',190,by+31,20,11);rect(md>=3?'#4ccf6a':'#e8432f',191,by+32,18,9);text(md+'/3',200,by+33,{c:'#ffffff',a:'c'});
-  if(btn('about',12,by+66,192,20,'Тоглоомын тухай',{c:'grey',s:1.5}))openAbout();
-  text('Өдрийн бонус: '+P.streak+' өдөр дараалан',LW/2,by+94,{c:'#e9eef5',o:'#0a0d12',a:'c'});
+  if(btn('rank',12,by+66,192,20,'Ранкинг',{c:'green',s:1.5}))openRank('endless','menu');
+  if(btn('about',12,by+92,192,20,'Тоглоомын тухай',{c:'grey',s:1.5}))openAbout();
   coinChip(4,4);
   if(iconBtn(LW-21,4,'snd',P.sound)){P.sound=P.sound?0:1;save()}
   if(iconBtn(LW-41,4,'mus',P.music)){P.music=P.music?0:1;save();if(P.music){MUS.want=true;MUS.start()}else MUS.stop()}
@@ -151,7 +151,8 @@ function drawOver(dt){const o=OVER;if(!o)return;o.t+=dt;dim(Math.min(0.55,o.t*2)
   if(btn('again',38,by,140,28,'Дахин',{s:2,key:'Enter'}))startGame(o.mode);
   if(btn('share',12,by+36,94,22,'Хуваалцах',{c:'blue',s:1.5}))openShare();
   if(btn('menu',110,by+36,94,22,'Цэс',{c:'grey',s:1.5,key:'Escape'}))goMenu();
-  para(o.tip,12,by+68,192,{c:'#dfe8f2',o:'#0a0d12'});
+  if(btn('orank',12,by+64,192,22,o.grank>0?'Ранкинг · #'+o.grank:o.grank===0?'Ранкинг · ...':'Ранкинг',{c:'green',s:1.5}))openRank(o.mode,'over');
+  para(o.tip,12,by+94,192,{c:'#dfe8f2',o:'#0a0d12'});
 }
 function drawPopup(){if(!POPUP)return;UI.block=false;dim(0.6);const y=Math.round(110+TOP*0.6);
   panel(20,y,176,118,'rgba(16,26,40,0.97)');streetSign(LW/2,y-12,[[POPUP.title,1.5]]);

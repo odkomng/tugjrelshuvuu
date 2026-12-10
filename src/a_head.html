@@ -29,6 +29,15 @@ body{background:radial-gradient(ellipse at 50% 28%,#2b3544 0%,#161d27 55%,#0c101
 .sb button:active{transform:translateY(2px)}
 .sb button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 #shareMsg{min-height:20px;color:#ffd23f}
+#nameDlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(9,12,18,.88);z-index:6;touch-action:manipulation}
+#nameDlg.on{display:flex}
+#nameForm{width:min(92vw,360px);box-sizing:border-box;padding:20px;background:#1d3150;box-shadow:0 0 0 3px #0a0d12,0 0 0 6px #ffd23f}
+#nameForm h2{margin:0 0 6px;font-size:22px;line-height:1.15;color:#ffd23f}
+#nameForm p{margin:0 0 12px;font-size:15px;color:#c8d3e1}
+#nameForm label{display:block;margin:0 0 6px;font-size:14px;color:#e9eef5}
+#nameInput{display:block;width:100%;box-sizing:border-box;margin:0 0 4px;padding:12px;border:0;border-radius:0;background:#f4f6f9;color:#141a23;font:600 18px/1.2 system-ui,-apple-system,sans-serif;box-shadow:inset 0 0 0 2px #0a0d12;-webkit-user-select:text;user-select:text}
+#nameInput:focus{outline:3px solid #ffd23f;outline-offset:2px}
+#nameErr{min-height:18px;color:#ff9a7a!important}
 .side{display:none}
 @media (min-width:980px) and (min-height:560px){.side{display:block;position:fixed;left:max(24px,calc(50vw - 520px));top:50%;transform:translateY(-50%);width:200px;color:#aebbd0;font-size:14px;line-height:1.5}
 .side h1{margin:0 0 6px;font-size:22px;line-height:1.1;color:#ffd23f;letter-spacing:-.01em}
@@ -51,3 +60,17 @@ body{background:radial-gradient(ellipse at 50% 28%,#2b3544 0%,#161d27 55%,#0c101
 </div>
 <p id="shareMsg" aria-live="polite"></p>
 </div>
+<div id="nameDlg" role="dialog" aria-modal="true" aria-labelledby="nameTtl">
+<form id="nameForm" autocomplete="off">
+<h2 id="nameTtl">Нэрээ бичээрэй</h2>
+<p>Ранкинг дээр энэ нэрээр харагдана. Дараа нь солих боломжтой.</p>
+<label for="nameInput">Нэр (2–16 тэмдэгт)</label>
+<input id="nameInput" name="playerName" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false">
+<p id="nameErr" aria-live="polite"></p>
+<div class="sb"><button type="submit">Хадгалах</button><button type="button" id="nameSkip" class="ghost">Дараа</button></div>
+</form>
+</div>
+<script>
+/* Ранкинг: Google Apps Script-ийн Web app хаягийг (…/exec) доорх "" дотор бичнэ. README-ийн «Ранкинг тохируулах» хэсгийг үз. */
+var RANK_URL_CONFIG = "";
+</script>

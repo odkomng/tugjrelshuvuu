@@ -29,6 +29,15 @@ body{background:radial-gradient(ellipse at 50% 28%,#2b3544 0%,#161d27 55%,#0c101
 .sb button:active{transform:translateY(2px)}
 .sb button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 #shareMsg{min-height:20px;color:#ffd23f}
+#nameDlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(9,12,18,.88);z-index:6;touch-action:manipulation}
+#nameDlg.on{display:flex}
+#nameForm{width:min(92vw,360px);box-sizing:border-box;padding:20px;background:#1d3150;box-shadow:0 0 0 3px #0a0d12,0 0 0 6px #ffd23f}
+#nameForm h2{margin:0 0 6px;font-size:22px;line-height:1.15;color:#ffd23f}
+#nameForm p{margin:0 0 12px;font-size:15px;color:#c8d3e1}
+#nameForm label{display:block;margin:0 0 6px;font-size:14px;color:#e9eef5}
+#nameInput{display:block;width:100%;box-sizing:border-box;margin:0 0 4px;padding:12px;border:0;border-radius:0;background:#f4f6f9;color:#141a23;font:600 18px/1.2 system-ui,-apple-system,sans-serif;box-shadow:inset 0 0 0 2px #0a0d12;-webkit-user-select:text;user-select:text}
+#nameInput:focus{outline:3px solid #ffd23f;outline-offset:2px}
+#nameErr{min-height:18px;color:#ff9a7a!important}
 .side{display:none}
 @media (min-width:980px) and (min-height:560px){.side{display:block;position:fixed;left:max(24px,calc(50vw - 520px));top:50%;transform:translateY(-50%);width:200px;color:#aebbd0;font-size:14px;line-height:1.5}
 .side h1{margin:0 0 6px;font-size:22px;line-height:1.1;color:#ffd23f;letter-spacing:-.01em}
@@ -51,6 +60,20 @@ body{background:radial-gradient(ellipse at 50% 28%,#2b3544 0%,#161d27 55%,#0c101
 </div>
 <p id="shareMsg" aria-live="polite"></p>
 </div>
+<div id="nameDlg" role="dialog" aria-modal="true" aria-labelledby="nameTtl">
+<form id="nameForm" autocomplete="off">
+<h2 id="nameTtl">Нэрээ бичээрэй</h2>
+<p>Ранкинг дээр энэ нэрээр харагдана. Дараа нь солих боломжтой.</p>
+<label for="nameInput">Нэр (2–16 тэмдэгт)</label>
+<input id="nameInput" name="playerName" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false">
+<p id="nameErr" aria-live="polite"></p>
+<div class="sb"><button type="submit">Хадгалах</button><button type="button" id="nameSkip" class="ghost">Дараа</button></div>
+</form>
+</div>
+<script>
+/* Ранкинг: Google Apps Script-ийн Web app хаягийг (…/exec) доорх "" дотор бичнэ. README-ийн «Ранкинг тохируулах» хэсгийг үз. */
+var RANK_URL_CONFIG = "";
+</script>
 <script>
 (()=>{
 'use strict';
@@ -82,7 +105,7 @@ function pickW(r,list){let s=0;for(const e of list)s+=e[1];let v=r()*s;for(const
 
 // ===== profile =====
 const KEY='tugjrel-shuvuu-v1';
-function defProfile(){return{v:1,coins:0,owned:{basic:1},skin:'basic',best:{endless:0,time:0},daily:{date:'',best:0,tries:0},sound:1,music:1,streak:0,last:'',ms:{date:'',list:[],done:[]},st:{runs:0,o2:0,pts:0,cough:0,lights:0,maxz:0,zaisan:0},help:0}}
+function defProfile(){return{v:1,coins:0,owned:{basic:1},skin:'basic',best:{endless:0,time:0},daily:{date:'',best:0,tries:0},sound:1,music:1,streak:0,last:'',ms:{date:'',list:[],done:[]},st:{runs:0,o2:0,pts:0,cough:0,lights:0,maxz:0,zaisan:0},help:0,name:'',pid:'',nskip:'',lb:{endless:[],time:[],day:'',daily:[]}}}
 function mergeProfile(src){const p=defProfile();if(!src||typeof src!=='object')return p;for(const k in p){if(src[k]===undefined||src[k]===null)continue;if(p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k])&&typeof src[k]==='object')Object.assign(p[k],src[k]);else if(typeof src[k]===typeof p[k])p[k]=src[k]}return p}
 let P=defProfile();
 function loadLocal(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
@@ -522,7 +545,11 @@ const ZP=[
 ];
 const LANE_T=166,LANE_B=210,LANE_C=188;
 const inLane=()=>W.pw.bus>0&&W.laneLock;
-const GRAV=1150,FLAP=-305,MAXV=420,TT_GOAL=25;
+const GRAV=1150,MAXV=420,TT_GOAL=25;
+// difficulty 0..1.3: easy start, harder toward 80+ points
+const diffOf=n=>Math.min(1.3,Math.max(0,n)/80);
+function phys(){const d=Math.min(1,diffOf(W.score)),g=880+240*d;return{g,mv:320+110*d,flap:-Math.sqrt(2*g*41),rr:4.6+0.6*d}}
+function speedOf(){const d=diffOf(W.score);return(70+28*Math.min(d,1)+26*Math.max(0,d-1))*(W.zone===3?0.92:1)*(W.mode==='time'?1.06:1)}
 const PW_W=[[['n95',45],['cof',35],['pol',20]],[['n95',25],['cof',25],['bus',30],['pol',20]],[['n95',35],['cof',20],['bus',25],['pol',20]],[['cof',50],['pol',50]]];
 const TOP_W=[[['fence',55],['mfence',45]],[['tl',1]],[['crane',65],['tl',35]],[['cliff',1]]];
 const BOT_W=[[['chim',40],['fence',30],['coal',30]],[['bus',30],['prius',40],['tl',30]],[['prius',35],['barrier',35],['steam',30]],[['pine',60],['rock',40]]];
@@ -539,7 +566,7 @@ let W=null;
 function newWorld(mode){
   const sk=skinOf(P.skin),day=today(),menu=mode==='menu';
   const seed=mode==='daily'?hashStr('tugjrel-'+day):(Math.random()*4294967296)>>>0;
-  W={mode,day,seed,rng:rng32(seed),skin:sk.id,state:menu?'attract':'ready',t:0,dist:0,speed:menu?34:ZP[0].sp,spdMul:1,
+  W={mode,day,seed,rng:rng32(seed),skin:sk.id,state:menu?'attract':'ready',t:0,dist:0,speed:menu?34:70,spdMul:1,
     idx:0,score:0,coins:0,o2got:0,maxIdx:0,
     bird:{x:BX,y:170,vy:0,rot:0,fi:0,ft:0,inv:0,flaps:0,coughT:2},
     obs:[],picks:[],haz:[],fx:[],cars:[],snow:[],smog:[],
@@ -560,11 +587,11 @@ function makeTop(t,h,r){switch(t){case 'tl':return T_tl(h,r);case 'fence':return
 function makeBot(t,h,r,z){switch(t){case 'chim':return B_chim(h,r);case 'fence':return B_fence(h,r,0);case 'coal':return B_coal(h,r);case 'bus':return B_bus(h,r);case 'prius':return B_prius(h,r,z===2);case 'tl':return B_tl(h,r);case 'barrier':return B_barrier(h,r);case 'steam':return B_steam(h,r);case 'pine':return B_pine(h,r);default:return B_rock(h,r)}}
 function addPick(x,y,k){W.picks.push({x,y,k,ph:Math.random()*TAU,taken:0})}
 function spawnSlot(){
-  const i=W.idx,z=zoneOfIdx(i),lap=Math.floor(i/LAP),r=W.rng,sp=Math.max(106,120-3*lap);
+  const i=W.idx,z=zoneOfIdx(i),lap=Math.floor(i/LAP),r=W.rng,di=diffOf(i),sp=Math.round(Math.max(104,126-18*Math.min(1,di)));
   if(z===3&&W.bonusLap!==lap){W.bonusLap=lap;W.bonusLeft=3;W.bonusK=0}
   if(W.bonusLeft>0){for(let j=0;j<6;j++)addPick(W.spawnX+j*20,180+Math.sin((W.bonusK*6+j)*0.55)*58,j===5?'gold':'o2');W.bonusLeft--;W.bonusK++;W.spawnX+=sp;return}
-  const zp=ZP[z],gap=Math.max(68,zp.gap-4*lap),gy=W.nextGap,lo=48+gap/2,hi=GROUND-16-gap/2;
-  W.nextGap=clamp(gy+(r()*2-1)*74,lo,hi);const ng=W.nextGap;
+  const zp=ZP[z],gap=Math.max(70,106-30*di)+(z===3?8:0),gy=W.nextGap,lo=48+gap/2,hi=GROUND-16-gap/2;
+  W.nextGap=clamp(gy+(r()*2-1)*(48+30*Math.min(1,di)),lo,hi);const ng=W.nextGap;
   const o={i,x:W.spawnX,w:26,gy,gap,z,passed:0,part:0,partOn:0,lane:0,laneOn:0,green:0,mv:null,mv2:null,smT:r()*1.5};
   const topE=gy-gap/2,botE=gy+gap/2,hb=GROUND+10-botE,tt=pickW(r,TOP_W[z]);let bt=pickW(r,BOT_W[z]);
   if(bt==='chim'&&hb<62)bt='fence';if(bt==='bus'&&hb<64)bt='prius';if(tt==='crane'&&bt==='steam')bt='barrier';
@@ -594,14 +621,14 @@ function flap(){
   const b=W.bird;
   if(W.state==='ready'){W.state='play';if(W.skin==='taxi')say('Хаашаа явах уу?');if(W.mode==='time')AU.tick()}
   if(W.state!=='play'||W.pw.pol>0)return;
-  let f=FLAP;if(W.pw.cof>0)f*=0.86;if(W.o2<=0)f*=0.58;if(inLane(b.y))f=-150;
+  let f=phys().flap;if(W.pw.cof>0)f*=0.86;if(W.o2<=0)f*=0.58;if(inLane(b.y))f=-150;
   b.vy=f;b.rot=-0.42;b.fi=0;b.ft=0;b.flaps++;
   if(W.o2/W.o2max<0.35&&W.skin!=='prius'&&Math.random()<0.3)cough();else AU.flap(W.skin,b.flaps);
   W.fx.push({k:'puff',x:b.x-6,y:b.y+5,vx:-30,vy:12,life:.35,max:.35,r:2,c:'rgba(255,255,255,0.45)',w:1});
 }
 function hit(kind){
   const b=W.bird;
-  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=FLAP*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);say('Амны хаалт аварлаа!',0);W.flash=0.5;return}
+  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=phys().flap*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);say('Амны хаалт аварлаа!',0);W.flash=0.5;return}
   if(W.mode==='time'){penalty('crash');return}
   die(kind==='ground'?'ground':'crash');
 }
@@ -664,7 +691,7 @@ function update(dt){
   if(st==='pen'){W.pen-=dt;if(W.pen<=0)endPenalty();ambient(dt,0);fxUpdate(dt,0);return}
   let sp=0;
   if(st==='ready'||st==='play'||st==='attract'){
-    let target=ZP[W.zone].sp*(1+0.08*W.lap)*(W.mode==='time'?1.06:1);if(st==='attract')target=34;
+    let target=speedOf();if(st==='attract')target=34;
     let mul=1;if(W.pw.pol>0)mul=1.8;else if(inLane(b.y))mul=1.45;if(W.o2<=0&&st==='play')mul*=0.75;
     W.spdMul+=(mul-W.spdMul)*Math.min(1,dt*3);W.speed+=(target-W.speed)*Math.min(1,dt*1.5);sp=W.speed*W.spdMul;
   }else if(st==='dying')sp=W.speed*0.2*Math.max(0,1-W.dyT*2);
@@ -684,7 +711,7 @@ function update(dt){
       for(const o of W.obs)if(o.x<pc.x+80&&o.x+o.w>b.x-30)o.partOn=1;
       for(const p of W.picks){if(!p.taken&&p.x<b.x+70&&p.x>b.x-10){p.x+=(b.x-p.x)*Math.min(1,dt*6);p.y+=(b.y-p.y)*Math.min(1,dt*6)}}}
     else{
-      let g=GRAV,mv=MAXV;if(W.pw.cof>0){g*=0.72;mv*=0.7}if(W.o2<=0)g*=1.15;
+      const ph=phys();let g=ph.g,mv=ph.mv;if(W.pw.cof>0){g*=0.72;mv*=0.7}if(W.o2<=0)g*=1.15;
       if(W.pw.bus>0){if(!W.laneLock&&b.y>LANE_T&&b.y<LANE_B){W.laneLock=true;popText('Эгнээнд орлоо!',b.x+12,b.y-14,'#ffd21f')}}else W.laneLock=false;
       if(W.laneLock){b.vy+=((LANE_C-b.y)*4-b.vy)*Math.min(1,dt*14);b.y+=b.vy*dt;if(b.y<LANE_T+5){b.y=LANE_T+5;if(b.vy<0)b.vy=0}if(b.y>LANE_B-5){b.y=LANE_B-5;if(b.vy>0)b.vy=0}}
       else{b.vy=Math.min(mv,b.vy+g*dt);b.y+=b.vy*dt}
@@ -695,11 +722,11 @@ function update(dt){
     b.ft+=dt;if(b.ft>0.075){b.ft=0;b.fi=(b.fi+1)%4}
     o2Update(dt);
     if(W.state==='play'){
-      const cx=b.x+1,cy=b.y+1,rr=5.3;
+      const cx=b.x+1,cy=b.y+1,rr=phys().rr;
       if(b.inv<=0&&W.pw.pol<=0){
         if(cy+rr>GROUND)hit('ground');
         else{const rs=[];for(const o of W.obs){if(o.x-12>cx+rr||o.x+46<cx-rr)continue;rs.length=0;rectsOf(o,rs);let hh=0;for(const q of rs)if(hitCR(cx,cy,rr,q[0],q[1],q[2],q[3])){hh=1;break}if(hh){hit('obs');break}}}
-      }else if(W.pw.pol<=0&&cy+rr>GROUND){b.y=GROUND-8;b.vy=FLAP*0.6}
+      }else if(W.pw.pol<=0&&cy+rr>GROUND){b.y=GROUND-8;b.vy=phys().flap*0.6}
     }
     if(W.state==='play'){
       for(const p of W.picks){if(p.taken)continue;const dx=p.x-(b.x+1),dy=p.y-(b.y+1);if(dx*dx+dy*dy<144){p.taken=1;take(p)}}
@@ -767,6 +794,7 @@ function endRun(){
     medal:sc>=50?3:sc>=35?2:sc>=20?1:sc>=10?0:-1,tip:pick(TIPS),cough:W.st.cough,cars:W.st.cars,lights:W.st.lights,t:0,day:W.day,tries:P.daily.tries};
   for(const m of done)toast('Даалгавар биеллээ! +'+m.rw+' O₂');
   if(mode==='time')AU.fanfare(win);
+  rankRun(OVER);
   setScreen('over');
 }
 
@@ -934,13 +962,13 @@ function drawMenu(){
   for(let i=0;i<3;i++){ctx.globalAlpha=0.5-i*0.14;cdisc(58-i*9,by0+bob+4+i,2-(i>1?1:0),'#ffffff')}ctx.globalAlpha=1;
   drawBirdAt(P.skin,0,80,by0+bob,-0.12,[0,1,2,1][Math.floor(T*9)%4],1);
   ctx.drawImage(S.icons.o2,112,snap(by0+4+Math.sin(T*3)*2));ctx.drawImage(S.icons.o2,136,snap(by0+22+Math.sin(T*3+1)*2));
-  const by=Math.round(214+TOP*0.9);
-  if(btn('play',46,by,124,30,'Тоглох',{s:2,key:'Enter'}))setScreen('modes');
+  const by=Math.round(206+TOP*0.9);
+  if(btn('play',46,by,124,30,'Тоглох',{s:2,key:'Enter'})){if(!P.name&&!P.nskip)openName(()=>setScreen('modes'));else setScreen('modes')}
   if(btn('shop',12,by+38,94,22,'Дүрүүд',{c:'blue',s:1.5}))setScreen('shop');
   if(btn('ms',110,by+38,94,22,'Даалгавар',{c:'blue',s:1.5}))setScreen('missions');
   const md=P.ms.list.filter(m=>m.done).length;rect('#0a0d12',190,by+31,20,11);rect(md>=3?'#4ccf6a':'#e8432f',191,by+32,18,9);text(md+'/3',200,by+33,{c:'#ffffff',a:'c'});
-  if(btn('about',12,by+66,192,20,'Тоглоомын тухай',{c:'grey',s:1.5}))openAbout();
-  text('Өдрийн бонус: '+P.streak+' өдөр дараалан',LW/2,by+94,{c:'#e9eef5',o:'#0a0d12',a:'c'});
+  if(btn('rank',12,by+66,192,20,'Ранкинг',{c:'green',s:1.5}))openRank('endless','menu');
+  if(btn('about',12,by+92,192,20,'Тоглоомын тухай',{c:'grey',s:1.5}))openAbout();
   coinChip(4,4);
   if(iconBtn(LW-21,4,'snd',P.sound)){P.sound=P.sound?0:1;save()}
   if(iconBtn(LW-41,4,'mus',P.music)){P.music=P.music?0:1;save();if(P.music){MUS.want=true;MUS.start()}else MUS.stop()}
@@ -1049,7 +1077,8 @@ function drawOver(dt){const o=OVER;if(!o)return;o.t+=dt;dim(Math.min(0.55,o.t*2)
   if(btn('again',38,by,140,28,'Дахин',{s:2,key:'Enter'}))startGame(o.mode);
   if(btn('share',12,by+36,94,22,'Хуваалцах',{c:'blue',s:1.5}))openShare();
   if(btn('menu',110,by+36,94,22,'Цэс',{c:'grey',s:1.5,key:'Escape'}))goMenu();
-  para(o.tip,12,by+68,192,{c:'#dfe8f2',o:'#0a0d12'});
+  if(btn('orank',12,by+64,192,22,o.grank>0?'Ранкинг · #'+o.grank:o.grank===0?'Ранкинг · ...':'Ранкинг',{c:'green',s:1.5}))openRank(o.mode,'over');
+  para(o.tip,12,by+94,192,{c:'#dfe8f2',o:'#0a0d12'});
 }
 function drawPopup(){if(!POPUP)return;UI.block=false;dim(0.6);const y=Math.round(110+TOP*0.6);
   panel(20,y,176,118,'rgba(16,26,40,0.97)');streetSign(LW/2,y-12,[[POPUP.title,1.5]]);
@@ -1095,6 +1124,63 @@ shareDl.addEventListener('click',async()=>{if(!DL&&STANDALONE){if(!shareBlob){sh
   try{const r=await DL.save({filename:'tugjrel-shuvuu-'+OVER.score+'.png',data:shareBlob});if(!r||r.status!=='delivered')shareMsg.textContent='Хадгаллаа!'}
   catch(e){const k=e&&e.code;if(k==='declined')shareMsg.textContent='Цуцаллаа.';else if(k==='rate_limited')shareMsg.textContent='Түр хүлээгээд дахин оролдоно уу.';else{shareMsg.textContent='Энд хадгалж чадсангүй. Зургийг удаан дарж хадгална уу.';if(k!=='bad_request')shareDl.hidden=true}}});
 
+// ===== ranking (local + optional Google Sheet) and player name =====
+const RANK_URL=(()=>{const u=String(window.RANK_URL_CONFIG||'').trim();return /^https:\/\/[^\s"'<>]+$/.test(u)?u:''})();
+const GLOBAL_OK=STANDALONE&&!!RANK_URL;
+const RANK_TABS=[['endless','Оргил цаг'],['time','60 сек'],['daily','Өнөөдөр']];
+const RK={tab:'endless',from:'menu',data:{},loading:{},err:{},at:{}};
+function ensurePid(){if(!P.pid||!/^p[a-z0-9]{6,20}$/.test(P.pid)){P.pid='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);save()}}
+function defaultName(){return 'Шувуу-'+String(P.pid||'p000').slice(-3).toUpperCase()}
+function myName(){return P.name||defaultName()}
+function cleanName(s){return String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16)}
+function rkKey(m){return m==='daily'?'daily:'+today():m}
+function localList(m){if(m==='daily')return P.lb.day===today()?P.lb.daily:[];return P.lb[m]||[]}
+function lbAdd(m,score,day){if(score<=0)return null;let arr;if(m==='daily'){if(P.lb.day!==day){P.lb.day=day;P.lb.daily=[]}arr=P.lb.daily}else arr=P.lb[m];
+  const e={n:myName(),s:score,t:Date.now(),me:true};arr.push(e);arr.sort((a,b)=>b.s-a.s||a.t-b.t);if(arr.length>10)arr.length=10;save();return arr.includes(e)?e:null}
+function fetchJSON(url,opt,ms){const ac=typeof AbortController!=='undefined'?new AbortController():null,t=setTimeout(()=>{if(ac)ac.abort()},ms||10000);
+  return fetch(url,Object.assign({},opt,ac?{signal:ac.signal}:{})).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).finally(()=>clearTimeout(t))}
+function cleanTop(j){const top=(Array.isArray(j.top)?j.top:[]).slice(0,10).map(e=>({n:cleanName(e&&e.n)||'?',s:Math.max(0,Math.floor(Number(e&&e.s)||0)),me:!!(e&&e.me)}));
+  const me=j.me&&Number(j.me.rank)>0?{rank:Math.floor(Number(j.me.rank)),s:Math.max(0,Math.floor(Number(j.me.s)||0))}:null;return{top,me,total:Math.max(0,Math.floor(Number(j.total)||0))}}
+function rkLoad(m,force){if(!GLOBAL_OK)return;const k=rkKey(m);if(RK.loading[k])return;if(!force&&RK.at[k]&&Date.now()-RK.at[k]<30000)return;RK.loading[k]=1;RK.err[k]=0;
+  const q='?mode='+encodeURIComponent(m)+'&day='+encodeURIComponent(m==='daily'?today():'')+'&pid='+encodeURIComponent(P.pid);
+  fetchJSON(RANK_URL+q,{method:'GET'}).then(j=>{if(j&&j.ok){RK.data[k]=cleanTop(j);RK.at[k]=Date.now()}else RK.err[k]=1}).catch(()=>{RK.err[k]=1}).finally(()=>{RK.loading[k]=0})}
+function rkSubmit(o){if(!GLOBAL_OK||o.score<=0)return;const k=rkKey(o.mode);RK.loading[k]=1;o.grank=0;
+  const body={pid:P.pid,name:myName(),mode:o.mode,score:o.score,day:o.mode==='daily'?o.day:'',zone:o.zr,skin:P.skin};
+  fetchJSON(RANK_URL,{method:'POST',body:JSON.stringify(body)},12000).then(j=>{if(j&&j.ok){const d=cleanTop(j);RK.data[k]=d;RK.at[k]=Date.now();o.grank=d.me?d.me.rank:-1;if(d.me&&d.me.rank<=3)toast('Ранкингд #'+d.me.rank+' байр!')}else o.grank=-1})
+    .catch(()=>{o.grank=-1;RK.err[k]=1}).finally(()=>{RK.loading[k]=0})}
+function rkRename(){if(!GLOBAL_OK||!P.name)return;fetchJSON(RANK_URL,{method:'POST',body:JSON.stringify({action:'rename',pid:P.pid,name:P.name})},10000).then(()=>{RK.at={}}).catch(()=>{})}
+function rankRun(o){o.lbE=lbAdd(o.mode,o.score,o.day);o.grank=GLOBAL_OK&&o.score>0?0:-1;rkSubmit(o)}
+function openRank(tab,from){RK.tab=tab||RK.tab;RK.from=from||'menu';setScreen('rank');rkLoad(RK.tab)}
+
+// name dialog (DOM, because typing needs a real input)
+const nameDlg=document.getElementById('nameDlg'),nameForm=document.getElementById('nameForm'),nameInput=document.getElementById('nameInput'),nameSkip=document.getElementById('nameSkip'),nameErr=document.getElementById('nameErr');
+let nameCb=null;
+function nameOpen(){return nameDlg.classList.contains('on')}
+function openName(cb){nameCb=cb||null;nameInput.value=P.name||'';nameErr.textContent='';nameDlg.classList.add('on');setTimeout(()=>{try{nameInput.focus();nameInput.select()}catch(e){}},60)}
+function closeName(saved){nameDlg.classList.remove('on');const cb=nameCb;nameCb=null;try{cvs.focus()}catch(e){}if(cb)cb(saved)}
+nameForm.addEventListener('submit',e=>{e.preventDefault();const n=cleanName(nameInput.value);if(n.length<2){nameErr.textContent='Дор хаяж 2 тэмдэгт бичнэ үү.';return}
+  P.name=n;save();if(OVER&&OVER.lbE)OVER.lbE.n=n;toast('Нэр хадгалагдлаа: '+n);rkRename();closeName(true)});
+nameSkip.addEventListener('click',()=>{if(!P.nskip){P.nskip=today();save()}closeName(false)});
+
+function drawRank(){dim(0.62);streetSign(LW/2,Math.round(8+TOP*0.3),[['Ранкинг',2]]);
+  let y=Math.round(42+TOP*0.4);
+  RANK_TABS.forEach((t,i)=>{if(btn('rt'+t[0],8+i*68,y,64,20,t[1],{c:RK.tab===t[0]?'yellow':'grey',key:i===0?'1':i===1?'2':'3'})){RK.tab=t[0];rkLoad(t[0])}});
+  y+=28;const k=rkKey(RK.tab),g=GLOBAL_OK?RK.data[k]:null,ld=GLOBAL_OK&&RK.loading[k];
+  const src=!GLOBAL_OK?'Энэ төхөөрөмжийн ранкинг':g?'Бүх тоглогч'+(g.total?' · '+g.total+' хүн':''):ld?'Ачаалж байна...':RK.err[k]?'Холбогдсонгүй. Энэ төхөөрөмжийнх:':'Бүх тоглогч';
+  text(src,LW/2,y,{c:'#cfe3f5',o:'#0a0d12',a:'c'});y+=12;
+  const list=g?g.top:(ld?[]:localList(RK.tab)),rowH=17;panel(8,y,200,10*rowH+8);
+  if(!list.length)text(ld?'...':'Одоохондоо оноо алга',LW/2,y+80,{c:'#dfe8f2',a:'c'});
+  list.forEach((e,i)=>{const ry=y+4+i*rowH;if(e.me)rect('rgba(255,210,63,0.22)',10,ry,196,rowH-1);
+    text('#'+(i+1),14,ry+5,{c:['#ffd23f','#dfe6ee','#e0a060'][i]||'#9fb4cc'});text(e.n,40,ry+5,{c:e.me?'#ffe066':'#ffffff'});text(String(e.s),202,ry+5,{c:'#ffffff',a:'r'})});
+  y+=10*rowH+14;
+  if(g&&g.me&&!g.top.some(e=>e.me))text('Таны байр: #'+g.me.rank+' · '+g.me.s+' оноо',LW/2,y,{c:'#ffe066',o:'#0a0d12',a:'c'});
+  else if(GLOBAL_OK&&g&&!g.me)text('Тоглоод ранкингд ороорой!',LW/2,y,{c:'#cfe3f5',o:'#0a0d12',a:'c'});
+  y+=14;chip(8,y,120,20);text(myName(),13,y+7,{c:'#ffe066'});
+  if(btn('rname',132,y,76,20,'Нэр солих',{c:'blue'}))openName();
+  if(GLOBAL_OK&&btn('rref',LW-92,LH-30,84,22,'Шинэчлэх',{c:'blue'}))rkLoad(RK.tab,true);
+  if(btn('back',8,LH-30,84,22,'< Буцах',{c:'grey',key:'Escape'}))setScreen(RK.from==='over'&&OVER?'over':'menu');
+}
+
 // ===== layout, assets, input, loop =====
 function fogCv(){const [c,x]=mk(LW,1);for(let i=0;i<LW;i++){const t=clamp((i/LW-0.4)/0.6,0,1);x.fillStyle='rgba(162,140,98,'+(Math.pow(t,1.25)*0.82).toFixed(3)+')';x.fillRect(i,0,1,1)}return c}
 function vigCv(){const [c,x]=mk(LW,LH),g=x.createRadialGradient(LW/2,LH/2,LH*0.22,LW/2,LH/2,LH*0.62);g.addColorStop(0,'rgba(120,0,0,0)');g.addColorStop(1,'rgba(110,0,0,0.85)');x.fillStyle=g;x.fillRect(0,0,LW,LH);return c}
@@ -1124,13 +1210,14 @@ cvs.addEventListener('pointerup',e=>{AU.unlock();const p=toL(e);if(UI.down)UI.cl
 cvs.addEventListener('pointercancel',()=>{UI.down=null;UI.cur=null});
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
+  if(nameOpen()){if(e.key==='Escape'){e.preventDefault();nameSkip.click()}return}
   if(shareEl.classList.contains('on')){if(e.key==='Escape'){e.preventDefault();shareClose.click()}return}
   const k=e.key;if(e.repeat&&k!==' '&&k!=='ArrowUp')return;
   if((k===' '||k==='ArrowUp'||k==='w'||k==='W')&&SCR==='game'&&W&&(W.state==='ready'||W.state==='play')){e.preventDefault();AU.unlock();if(!e.repeat)flap();return}
   const map={Enter:'Enter',' ':'Enter',Escape:'Escape',p:'Escape',P:'Escape',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight','1':'1','2':'2','3':'3'};
   if(map[k]){e.preventDefault();AU.unlock();UI.keys.push(map[k])}
 });
-document.addEventListener('touchmove',e=>{if(!shareEl.classList.contains('on'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!shareEl.classList.contains('on')&&!nameOpen())e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 function pauseIfPlaying(){if(SCR==='game'&&W&&W.state==='play')SCR='pause'}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseIfPlaying();MUS.stop();try{AU.c&&AU.c.suspend()}catch(e){}}});
@@ -1140,7 +1227,7 @@ function render(dt){
   ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;
   if(!W)return;UI.block=!!POPUP&&SCR==='menu';
   drawWorld();
-  if(SCR==='menu')drawMenu();else if(SCR==='modes')drawModes();else if(SCR==='shop')drawShop();else if(SCR==='missions')drawMissions();else if(SCR==='about')drawAbout();
+  if(SCR==='menu')drawMenu();else if(SCR==='modes')drawModes();else if(SCR==='shop')drawShop();else if(SCR==='missions')drawMissions();else if(SCR==='about')drawAbout();else if(SCR==='rank')drawRank();
   else if(SCR==='game')drawHUD();else if(SCR==='pause'){UI.block=true;drawHUD();UI.block=false;drawPause()}else if(SCR==='over')drawOver(dt);
   if(SCR==='menu')drawPopup();drawToasts(dt);
 }
@@ -1148,7 +1235,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(0.034,Math.max
   try{if(SCR!=='pause')update(dt);render(dt)}catch(err){console.error(err)}
   UI.clicks.length=0;UI.keys.length=0}
 function start(data){
-  P=mergeProfile((data&&data.profile)||loadLocal());
+  P=mergeProfile((data&&data.profile)||loadLocal());ensurePid();
   try{const h=window.claude&&window.claude.hot;if(h&&typeof h.snapshot==='function')h.snapshot(()=>({profile:P}))}catch(e){}
   resize();buildAssets();missionsCheck();dailyCheck();newWorld('menu');setScreen('menu');
   window.addEventListener('resize',resize);

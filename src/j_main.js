@@ -27,13 +27,14 @@ cvs.addEventListener('pointerup',e=>{AU.unlock();const p=toL(e);if(UI.down)UI.cl
 cvs.addEventListener('pointercancel',()=>{UI.down=null;UI.cur=null});
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
+  if(nameOpen()){if(e.key==='Escape'){e.preventDefault();nameSkip.click()}return}
   if(shareEl.classList.contains('on')){if(e.key==='Escape'){e.preventDefault();shareClose.click()}return}
   const k=e.key;if(e.repeat&&k!==' '&&k!=='ArrowUp')return;
   if((k===' '||k==='ArrowUp'||k==='w'||k==='W')&&SCR==='game'&&W&&(W.state==='ready'||W.state==='play')){e.preventDefault();AU.unlock();if(!e.repeat)flap();return}
   const map={Enter:'Enter',' ':'Enter',Escape:'Escape',p:'Escape',P:'Escape',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight','1':'1','2':'2','3':'3'};
   if(map[k]){e.preventDefault();AU.unlock();UI.keys.push(map[k])}
 });
-document.addEventListener('touchmove',e=>{if(!shareEl.classList.contains('on'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!shareEl.classList.contains('on')&&!nameOpen())e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 function pauseIfPlaying(){if(SCR==='game'&&W&&W.state==='play')SCR='pause'}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseIfPlaying();MUS.stop();try{AU.c&&AU.c.suspend()}catch(e){}}});
@@ -43,7 +44,7 @@ function render(dt){
   ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;
   if(!W)return;UI.block=!!POPUP&&SCR==='menu';
   drawWorld();
-  if(SCR==='menu')drawMenu();else if(SCR==='modes')drawModes();else if(SCR==='shop')drawShop();else if(SCR==='missions')drawMissions();else if(SCR==='about')drawAbout();
+  if(SCR==='menu')drawMenu();else if(SCR==='modes')drawModes();else if(SCR==='shop')drawShop();else if(SCR==='missions')drawMissions();else if(SCR==='about')drawAbout();else if(SCR==='rank')drawRank();
   else if(SCR==='game')drawHUD();else if(SCR==='pause'){UI.block=true;drawHUD();UI.block=false;drawPause()}else if(SCR==='over')drawOver(dt);
   if(SCR==='menu')drawPopup();drawToasts(dt);
 }
@@ -51,7 +52,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(0.034,Math.max
   try{if(SCR!=='pause')update(dt);render(dt)}catch(err){console.error(err)}
   UI.clicks.length=0;UI.keys.length=0}
 function start(data){
-  P=mergeProfile((data&&data.profile)||loadLocal());
+  P=mergeProfile((data&&data.profile)||loadLocal());ensurePid();
   try{const h=window.claude&&window.claude.hot;if(h&&typeof h.snapshot==='function')h.snapshot(()=>({profile:P}))}catch(e){}
   resize();buildAssets();missionsCheck();dailyCheck();newWorld('menu');setScreen('menu');
   window.addEventListener('resize',resize);

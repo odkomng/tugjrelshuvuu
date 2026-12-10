@@ -8,7 +8,11 @@ const ZP=[
 ];
 const LANE_T=166,LANE_B=210,LANE_C=188;
 const inLane=()=>W.pw.bus>0&&W.laneLock;
-const GRAV=1150,FLAP=-305,MAXV=420,TT_GOAL=25;
+const GRAV=1150,MAXV=420,TT_GOAL=25;
+// difficulty 0..1.3: easy start, harder toward 80+ points
+const diffOf=n=>Math.min(1.3,Math.max(0,n)/80);
+function phys(){const d=Math.min(1,diffOf(W.score)),g=880+240*d;return{g,mv:320+110*d,flap:-Math.sqrt(2*g*41),rr:4.6+0.6*d}}
+function speedOf(){const d=diffOf(W.score);return(70+28*Math.min(d,1)+26*Math.max(0,d-1))*(W.zone===3?0.92:1)*(W.mode==='time'?1.06:1)}
 const PW_W=[[['n95',45],['cof',35],['pol',20]],[['n95',25],['cof',25],['bus',30],['pol',20]],[['n95',35],['cof',20],['bus',25],['pol',20]],[['cof',50],['pol',50]]];
 const TOP_W=[[['fence',55],['mfence',45]],[['tl',1]],[['crane',65],['tl',35]],[['cliff',1]]];
 const BOT_W=[[['chim',40],['fence',30],['coal',30]],[['bus',30],['prius',40],['tl',30]],[['prius',35],['barrier',35],['steam',30]],[['pine',60],['rock',40]]];
@@ -25,7 +29,7 @@ let W=null;
 function newWorld(mode){
   const sk=skinOf(P.skin),day=today(),menu=mode==='menu';
   const seed=mode==='daily'?hashStr('tugjrel-'+day):(Math.random()*4294967296)>>>0;
-  W={mode,day,seed,rng:rng32(seed),skin:sk.id,state:menu?'attract':'ready',t:0,dist:0,speed:menu?34:ZP[0].sp,spdMul:1,
+  W={mode,day,seed,rng:rng32(seed),skin:sk.id,state:menu?'attract':'ready',t:0,dist:0,speed:menu?34:70,spdMul:1,
     idx:0,score:0,coins:0,o2got:0,maxIdx:0,
     bird:{x:BX,y:170,vy:0,rot:0,fi:0,ft:0,inv:0,flaps:0,coughT:2},
     obs:[],picks:[],haz:[],fx:[],cars:[],snow:[],smog:[],
@@ -46,11 +50,11 @@ function makeTop(t,h,r){switch(t){case 'tl':return T_tl(h,r);case 'fence':return
 function makeBot(t,h,r,z){switch(t){case 'chim':return B_chim(h,r);case 'fence':return B_fence(h,r,0);case 'coal':return B_coal(h,r);case 'bus':return B_bus(h,r);case 'prius':return B_prius(h,r,z===2);case 'tl':return B_tl(h,r);case 'barrier':return B_barrier(h,r);case 'steam':return B_steam(h,r);case 'pine':return B_pine(h,r);default:return B_rock(h,r)}}
 function addPick(x,y,k){W.picks.push({x,y,k,ph:Math.random()*TAU,taken:0})}
 function spawnSlot(){
-  const i=W.idx,z=zoneOfIdx(i),lap=Math.floor(i/LAP),r=W.rng,sp=Math.max(106,120-3*lap);
+  const i=W.idx,z=zoneOfIdx(i),lap=Math.floor(i/LAP),r=W.rng,di=diffOf(i),sp=Math.round(Math.max(104,126-18*Math.min(1,di)));
   if(z===3&&W.bonusLap!==lap){W.bonusLap=lap;W.bonusLeft=3;W.bonusK=0}
   if(W.bonusLeft>0){for(let j=0;j<6;j++)addPick(W.spawnX+j*20,180+Math.sin((W.bonusK*6+j)*0.55)*58,j===5?'gold':'o2');W.bonusLeft--;W.bonusK++;W.spawnX+=sp;return}
-  const zp=ZP[z],gap=Math.max(68,zp.gap-4*lap),gy=W.nextGap,lo=48+gap/2,hi=GROUND-16-gap/2;
-  W.nextGap=clamp(gy+(r()*2-1)*74,lo,hi);const ng=W.nextGap;
+  const zp=ZP[z],gap=Math.max(70,106-30*di)+(z===3?8:0),gy=W.nextGap,lo=48+gap/2,hi=GROUND-16-gap/2;
+  W.nextGap=clamp(gy+(r()*2-1)*(48+30*Math.min(1,di)),lo,hi);const ng=W.nextGap;
   const o={i,x:W.spawnX,w:26,gy,gap,z,passed:0,part:0,partOn:0,lane:0,laneOn:0,green:0,mv:null,mv2:null,smT:r()*1.5};
   const topE=gy-gap/2,botE=gy+gap/2,hb=GROUND+10-botE,tt=pickW(r,TOP_W[z]);let bt=pickW(r,BOT_W[z]);
   if(bt==='chim'&&hb<62)bt='fence';if(bt==='bus'&&hb<64)bt='prius';if(tt==='crane'&&bt==='steam')bt='barrier';
@@ -80,14 +84,14 @@ function flap(){
   const b=W.bird;
   if(W.state==='ready'){W.state='play';if(W.skin==='taxi')say('Хаашаа явах уу?');if(W.mode==='time')AU.tick()}
   if(W.state!=='play'||W.pw.pol>0)return;
-  let f=FLAP;if(W.pw.cof>0)f*=0.86;if(W.o2<=0)f*=0.58;if(inLane(b.y))f=-150;
+  let f=phys().flap;if(W.pw.cof>0)f*=0.86;if(W.o2<=0)f*=0.58;if(inLane(b.y))f=-150;
   b.vy=f;b.rot=-0.42;b.fi=0;b.ft=0;b.flaps++;
   if(W.o2/W.o2max<0.35&&W.skin!=='prius'&&Math.random()<0.3)cough();else AU.flap(W.skin,b.flaps);
   W.fx.push({k:'puff',x:b.x-6,y:b.y+5,vx:-30,vy:12,life:.35,max:.35,r:2,c:'rgba(255,255,255,0.45)',w:1});
 }
 function hit(kind){
   const b=W.bird;
-  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=FLAP*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);say('Амны хаалт аварлаа!',0);W.flash=0.5;return}
+  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=phys().flap*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);say('Амны хаалт аварлаа!',0);W.flash=0.5;return}
   if(W.mode==='time'){penalty('crash');return}
   die(kind==='ground'?'ground':'crash');
 }
@@ -150,7 +154,7 @@ function update(dt){
   if(st==='pen'){W.pen-=dt;if(W.pen<=0)endPenalty();ambient(dt,0);fxUpdate(dt,0);return}
   let sp=0;
   if(st==='ready'||st==='play'||st==='attract'){
-    let target=ZP[W.zone].sp*(1+0.08*W.lap)*(W.mode==='time'?1.06:1);if(st==='attract')target=34;
+    let target=speedOf();if(st==='attract')target=34;
     let mul=1;if(W.pw.pol>0)mul=1.8;else if(inLane(b.y))mul=1.45;if(W.o2<=0&&st==='play')mul*=0.75;
     W.spdMul+=(mul-W.spdMul)*Math.min(1,dt*3);W.speed+=(target-W.speed)*Math.min(1,dt*1.5);sp=W.speed*W.spdMul;
   }else if(st==='dying')sp=W.speed*0.2*Math.max(0,1-W.dyT*2);
@@ -170,7 +174,7 @@ function update(dt){
       for(const o of W.obs)if(o.x<pc.x+80&&o.x+o.w>b.x-30)o.partOn=1;
       for(const p of W.picks){if(!p.taken&&p.x<b.x+70&&p.x>b.x-10){p.x+=(b.x-p.x)*Math.min(1,dt*6);p.y+=(b.y-p.y)*Math.min(1,dt*6)}}}
     else{
-      let g=GRAV,mv=MAXV;if(W.pw.cof>0){g*=0.72;mv*=0.7}if(W.o2<=0)g*=1.15;
+      const ph=phys();let g=ph.g,mv=ph.mv;if(W.pw.cof>0){g*=0.72;mv*=0.7}if(W.o2<=0)g*=1.15;
       if(W.pw.bus>0){if(!W.laneLock&&b.y>LANE_T&&b.y<LANE_B){W.laneLock=true;popText('Эгнээнд орлоо!',b.x+12,b.y-14,'#ffd21f')}}else W.laneLock=false;
       if(W.laneLock){b.vy+=((LANE_C-b.y)*4-b.vy)*Math.min(1,dt*14);b.y+=b.vy*dt;if(b.y<LANE_T+5){b.y=LANE_T+5;if(b.vy<0)b.vy=0}if(b.y>LANE_B-5){b.y=LANE_B-5;if(b.vy>0)b.vy=0}}
       else{b.vy=Math.min(mv,b.vy+g*dt);b.y+=b.vy*dt}
@@ -181,11 +185,11 @@ function update(dt){
     b.ft+=dt;if(b.ft>0.075){b.ft=0;b.fi=(b.fi+1)%4}
     o2Update(dt);
     if(W.state==='play'){
-      const cx=b.x+1,cy=b.y+1,rr=5.3;
+      const cx=b.x+1,cy=b.y+1,rr=phys().rr;
       if(b.inv<=0&&W.pw.pol<=0){
         if(cy+rr>GROUND)hit('ground');
         else{const rs=[];for(const o of W.obs){if(o.x-12>cx+rr||o.x+46<cx-rr)continue;rs.length=0;rectsOf(o,rs);let hh=0;for(const q of rs)if(hitCR(cx,cy,rr,q[0],q[1],q[2],q[3])){hh=1;break}if(hh){hit('obs');break}}}
-      }else if(W.pw.pol<=0&&cy+rr>GROUND){b.y=GROUND-8;b.vy=FLAP*0.6}
+      }else if(W.pw.pol<=0&&cy+rr>GROUND){b.y=GROUND-8;b.vy=phys().flap*0.6}
     }
     if(W.state==='play'){
       for(const p of W.picks){if(p.taken)continue;const dx=p.x-(b.x+1),dy=p.y-(b.y+1);if(dx*dx+dy*dy<144){p.taken=1;take(p)}}
@@ -253,5 +257,6 @@ function endRun(){
     medal:sc>=50?3:sc>=35?2:sc>=20?1:sc>=10?0:-1,tip:pick(TIPS),cough:W.st.cough,cars:W.st.cars,lights:W.st.lights,t:0,day:W.day,tries:P.daily.tries};
   for(const m of done)toast('Даалгавар биеллээ! +'+m.rw+' O₂');
   if(mode==='time')AU.fanfare(win);
+  rankRun(OVER);
   setScreen('over');
 }
