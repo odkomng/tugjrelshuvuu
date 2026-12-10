@@ -1,9 +1,9 @@
 // ===== world =====
 const S={};
 const ZP=[
- {sp:76,gap:94,drain:3.8,bub:0.48,pw:0.12},
- {sp:84,gap:86,drain:3.4,bub:0.44,pw:0.12},
- {sp:90,gap:80,drain:4.6,bub:0.42,pw:0.12},
+ {sp:76,gap:94,drain:4.4,bub:0.48,pw:0.12},
+ {sp:84,gap:86,drain:4.0,bub:0.44,pw:0.12},
+ {sp:90,gap:80,drain:5.4,bub:0.42,pw:0.12},
  {sp:80,gap:92,drain:-5,bub:0.75,pw:0.08},
 ];
 const LANE_T=166,LANE_B=210,LANE_C=188;
@@ -17,7 +17,14 @@ const PW_W=[[['n95',45],['cof',35],['pol',20]],[['n95',25],['cof',25],['bus',30]
 const TOP_W=[[['fence',55],['mfence',45]],[['tl',1]],[['crane',65],['tl',35]],[['cliff',1]]];
 const BOT_W=[[['chim',40],['fence',30],['coal',30]],[['bus',30],['prius',40],['tl',30]],[['prius',35],['barrier',35],['steam',30]],[['pine',60],['rock',40]]];
 const PWNAME={n95:'N95 амны хаалт',pol:'Цагдаагийн эскорт',cof:'Аарц',bus:'Автобусны эгнээ'};
-const SCORE_LINES=['Ногоон гэрэл аслаа!','Нэлээн машин гүйцлээ!','Та нар амжку шүү','Би сэргэлэн л дээ'];
+const SCORE_LINES=['Гүйцчихлээ шүү, bye!','За, зам тавь!','Та нар амжкууу!','Пүүжгээнүүд баяртай!','Би сэргэлэн л дээ, lol!','Дуугай урдахаа хар!','Уурлаад үлд дээ!','Пээс дээр тавь хөөе!'];
+const O2_LINES=['Ёоох, цэвэр агаар!','Уушги баярлав!','Цэнгэг UB!','За, одоо дачна аа!'];
+const CRASH_LINES=['Ёоё, юм авчлаа!','Даатгал дуудаач ээ!','Приуст чихүүлчихлээ!','Зүгээр ч нисгэхгүй юм аа!','Ажилдаа хоцорлоо, чөлөө алиээ!','За за, гацалт гацалт!'];
+// said when the scenery changes: [back to ger district on a new lap, city centre, 100 ail, Zaisan]
+const ZONE_LINES=[['Шинэ бүс, шинэ түгжрэл!','Утаа нь улам өтгөрөөд байна уу даа?!','За, дараагийн уулзвар!'],
+ ['Хөөх, хотын төвд орчихлоо!','Энд бүр нам байна шүү!','Шинэ бүс, шинэ түгжрэл!','За, дараагийн уулзвар!'],
+ ['100 айл эхэллээ, болгоомжтой!','Утаа нь улам өтгөрөөд байна уу даа?!','Шинэ бүс, шинэ түгжрэл!'],
+ ['Утаанаас дээш гарлаа шүү!','Утаа арай багасчихавуу!']];
 const ESCORT_LINES=['Өө муу төрийнхөн ийм шдээ!','Энэ одоо хотын даргын хамаатан уу?','Хөдлөөчээ!','Бип бип!','Бид ч бас яарч байна шдээ!','Дахиад л нэг дарга явлаа','Сирентэй бол болох нь уу?','Энгийн иргэд л түгжирнэ дээ'];
 const HONKS=['Бип!','Бип-бип!','Хөдлөөч!','Яваач!','Ногоон шүү!','Зам тавь!','Өө, ёоё...','Хоцорлоо!'];
 const CARSET=[['prius','prius','truck','suv','sedan'],['prius','prius','bus','suv','taxi','sedan','prius'],['prius','suv','truck','bus','prius','sedan']];
@@ -37,7 +44,7 @@ function newWorld(mode){
     pw:{n95:0,pol:0,cof:0,bus:0},pol:{x:-60,y:170,leave:0},
     zone:menu?1:0,lap:0,zv:{a:menu?1:0,b:menu?1:0,t:1},tint:0,banner:null,bonusLap:-1,bonusLeft:0,bonusK:0,
     nextGap:170,spawnX:LW+40,tt:60,pen:0,penKind:'',dyT:0,cause:'',honkT:1.5,
-    st:{lights:0,prius:0,cough:0,cars:0,power:0,police:0},cmpT:0,cmpI:0,lastLine:-1,nextSay:4+((Math.random()*3)|0),laneLock:false,shake:0,flash:0,lowT:0,sayB:null,texts:[],lastTick:60};
+    st:{lights:0,prius:0,cough:0,cars:0,power:0,police:0},cmpT:0,cmpI:0,lastL:{},lastSayT:-99,sayQ:null,nextSay:4+((Math.random()*3)|0),laneLock:false,shake:0,flash:0,lowT:0,sayB:null,texts:[],lastTick:60};
   W.o2=W.o2max;
   for(let i=0;i<46;i++)W.snow.push({x:Math.random()*LW,y:Math.random()*(GROUND+TOP)-TOP,v:10+Math.random()*22,s:Math.random()<.25?2:1});
   for(let i=0;i<9;i++)W.smog.push({x:Math.random()*(LW+60),y:20+Math.random()*(GROUND-40),k:(Math.random()*3)|0,v:6+Math.random()*10});
@@ -78,7 +85,10 @@ function hitCR(cx,cy,r,x,y,w,h){const nx=clamp(cx,x,x+w),ny=clamp(cy,y,y+h),dx=c
 function popText(s,x,y,c,sc){W.fx.push({k:'txt',s,x,y,vy:-22,life:1,max:1,c,sc:sc||1})}
 function ring(x,y,c){W.fx.push({k:'ring',x,y,life:.35,max:.35,c,w:1})}
 function burst(x,y,c,n,k){for(let i=0;i<n;i++)W.fx.push({k:k||'spark',x,y,vx:rnd(-90,90),vy:rnd(-140,40),life:rnd(.4,.9),max:.9,c,g:1,rot:Math.random()*6})}
-function say(s,voice){W.sayB={s,t:0};if(voice!==0)AU.voice(s,{police:280,rich:300,prius:520,taxi:380}[W.skin]||440)}
+function say(s,voice){W.sayB={s,t:0};W.lastSayT=W.t;if(voice!==0)AU.voice(s,{police:280,rich:300,prius:520,taxi:380}[W.skin]||440)}
+function lineFrom(list,key){let i=(Math.random()*list.length)|0;if(list.length>1&&i===W.lastL[key])i=(i+1)%list.length;W.lastL[key]=i;return list[i]}
+// O2 gains: in Zaisan they only fill up to half of the tank
+function addO2(v){const cap=W.zone===3?W.o2max*0.5:W.o2max;if(W.o2<cap)W.o2=Math.min(cap,W.o2+v)}
 function cough(){const b=W.bird;AU.cough();W.st.cough++;for(let i=0;i<4;i++)W.fx.push({k:'puff',x:b.x+10,y:b.y+2,vx:rnd(20,50),vy:rnd(-25,8),life:.6,max:.6,r:2+Math.random()*2,c:'rgba(60,60,60,0.55)'})}
 function flap(){
   const b=W.bird;
@@ -91,7 +101,7 @@ function flap(){
 }
 function hit(kind){
   const b=W.bird;
-  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=phys().flap*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);say('Амны хаалт аварлаа!',0);W.flash=0.5;return}
+  if(W.pw.n95>0){W.pw.n95=0;b.inv=1.3;b.vy=phys().flap*0.75;AU.shield();burst(b.x+6,b.y+2,'#f4f5f3',12);popText('N95 аварлаа!',b.x+8,b.y-24,'#ffffff');say(lineFrom(CRASH_LINES,'crash'));W.flash=0.5;return}
   if(W.mode==='time'){penalty('crash');return}
   die(kind==='ground'?'ground':'crash');
 }
@@ -99,18 +109,18 @@ function die(cause){
   const b=W.bird;W.state='dying';W.cause=cause;W.dyT=0;W.shake=0.45;W.flash=1;b.vy=cause==='o2'?40:-170;
   if(cause==='o2')AU.cough();else{AU.crash();if(W.skin==='police')AU.whistle();burst(b.x,b.y,'#8b5a2f',8,'feather');burst(b.x+8,b.y,'#d8f3ff',10)}
   try{navigator.vibrate&&navigator.vibrate(cause==='o2'?[60,40,60]:120)}catch(e){}
-  const line=cause==='o2'?'Хүчилтөрөгч дууслаа...':'Түгжирчихлээ шүү дээ!';
-  W.sayB={s:line,t:0};setTimeout(()=>AU.voice(line,440),cause==='o2'?150:700);
+  const line=cause==='o2'?'Хүчилтөрөгч дууслаа...':lineFrom(CRASH_LINES,'crash');
+  W.sayB={s:line,t:0};W.lastSayT=W.t;setTimeout(()=>AU.voice(line,440),cause==='o2'?150:700);
 }
-function penalty(kind){W.state='pen';W.pen=3;W.penKind=kind;W.shake=0.3;W.flash=0.8;W.bird.vy=0;
+function penalty(kind){W.state='pen';W.pen=3;W.penKind=kind;W.shake=0.3;W.flash=0.8;W.bird.vy=0;say(kind==='o2'?'Хүчилтөрөгч дууслаа...':lineFrom(CRASH_LINES,'crash'));
   if(kind==='o2')AU.cough();else{AU.crash();if(W.skin==='police')AU.whistle();burst(W.bird.x+8,W.bird.y,'#d8f3ff',8)}}
 function endPenalty(){const b=W.bird;W.state='play';b.y=170;b.vy=0;b.rot=0;b.inv=1.5;if(W.penKind==='o2')W.o2=W.o2max*0.6;for(const o of W.obs)if(o.x<b.x+60&&o.x+o.w>b.x-40)o.partOn=1}
 function take(p){
   const b=W.bird;
-  if(p.k==='o2'||p.k==='gold'){const g=p.k==='gold';W.o2=Math.min(W.o2max,W.o2+(g?30:14));W.coins+=g?5:1;W.o2got+=g?5:1;g?AU.gold():AU.o2();popText(g?'+5 O₂':'+O₂',p.x,p.y-8,g?'#ffe066':'#9fe8ff');ring(p.x,p.y,g?'#ffd23f':'#7fe3ff');return}
+  if(p.k==='o2'||p.k==='gold'){const g=p.k==='gold';addO2(g?30:14);if(!W.sayB&&W.score>=W.nextSay-2&&W.t-W.lastSayT>5){W.nextSay=W.score+6+((Math.random()*4)|0);say(lineFrom(O2_LINES,'o2'))}W.coins+=g?5:1;W.o2got+=g?5:1;g?AU.gold():AU.o2();popText(g?'+5 O₂':'+O₂',p.x,p.y-8,g?'#ffe066':'#9fe8ff');ring(p.x,p.y,g?'#ffd23f':'#7fe3ff');return}
   W.st.power++;AU.power();popText(PWNAME[p.k],p.x,p.y-10,'#ffffff');ring(p.x,p.y,'#ffffff');
   if(p.k==='n95')W.pw.n95=12;
-  if(p.k==='cof'){W.pw.cof=8;W.o2=Math.min(W.o2max,W.o2+15);say('Аарц уугаад сэргэлээ!',0)}
+  if(p.k==='cof'){W.pw.cof=8;addO2(15);say('Аарц уугаад сэргэлээ!',0)}
   if(p.k==='bus'){W.pw.bus=W.skin==='taxi'?10:7;for(const o of W.obs)if(o.x>b.x+14)o.laneOn=1;say('Шар эгнээ рүү!',0)}
   if(p.k==='pol'){W.pw.pol=W.skin==='police'?7:5;W.st.police++;W.pol.x=b.x-50;W.pol.y=b.y;W.pol.leave=0;W.cmpT=0.35;W.cmpI=(Math.random()*ESCORT_LINES.length)|0;AU.siren(W.pw.pol);say('Зам тавь!',0)}
 }
@@ -123,20 +133,20 @@ function scorePoint(o){
   if(o.bot.t==='prius')W.st.prius++;
   W.st.cars+=2+((Math.random()*3)|0);
   popText('+1',W.bird.x+4,W.bird.y-16,'#ffe066');
-  if(W.score>=W.nextSay&&!W.sayB){W.nextSay=W.score+6+((Math.random()*4)|0);let li=(Math.random()*SCORE_LINES.length)|0;if(li===W.lastLine)li=(li+1)%SCORE_LINES.length;W.lastLine=li;say(SCORE_LINES[li])}
+  if(W.score>=W.nextSay&&!W.sayB&&W.t-W.lastSayT>5){W.nextSay=W.score+6+((Math.random()*4)|0);say(lineFrom(SCORE_LINES,'score'))}
   checkZone();
 }
 function checkZone(){const z=zoneOfIdx(W.score),lap=Math.floor(W.score/LAP);
   if(z===W.zone&&lap===W.lap)return;
   const prev=W.zone;W.zone=z;W.lap=lap;W.zv={a:prev,b:z,t:0};W.banner={z,lap,t:0};
-  if(z===3){setTimeout(()=>say('Цэвэр агаар!'),400);AU.fanfare(1)}
-  if(z===0&&lap>0)setTimeout(()=>say(lap===1?'Оройн оргил цаг!':'Шөнийн түгжрэл!'),400);
+  if(z===3)AU.fanfare(1);
+  if(z>0||lap>0)W.sayQ={s:lineFrom(ZONE_LINES[z],'zone'),at:W.t+0.4};
   MUS.bpm=[126,134,142,116][z]+(W.mode==='time'?12:0)+lap*4;MUS.bright=z===3?1:0;
 }
 function o2Update(dt){
   let dr=ZP[W.zone].drain;
   if(dr>0){dr*=1+0.15*W.lap;if(W.skin==='prius')dr*=0.6;if(W.pw.n95>0)dr=0}
-  W.o2=clamp(W.o2-dr*dt,0,W.o2max);
+  if(dr<0)addO2(-dr*dt);else W.o2=clamp(W.o2-dr*dt,0,W.o2max);
   const fr=W.o2/W.o2max,b=W.bird;
   if(fr<0.33){b.coughT-=dt;if(b.coughT<=0){cough();b.coughT=W.o2<=0?rnd(0.5,0.9):rnd(1.4,2.8)}}
   if(fr<0.25){W.lowT-=dt;if(W.lowT<=0){AU.heart();W.lowT=0.9}}
@@ -150,6 +160,7 @@ function update(dt){
   W.shake=Math.max(0,W.shake-dt);W.flash=Math.max(0,W.flash-dt*3);
   if(W.banner){W.banner.t+=dt;if(W.banner.t>3.2)W.banner=null}
   if(W.sayB){W.sayB.t+=dt;if(W.sayB.t>2.2)W.sayB=null}
+  if(W.sayQ&&W.t>=W.sayQ.at){if(W.state==='play')say(W.sayQ.s);W.sayQ=null}
   if(W.mode==='time'&&(st==='play'||st==='pen')){W.tt-=dt;const s=Math.ceil(W.tt);if(s<=10&&s<W.lastTick&&s>0){W.lastTick=s;AU.tick()}if(W.tt<=0){W.tt=0;endRun();return}}
   if(st==='pen'){W.pen-=dt;if(W.pen<=0)endPenalty();ambient(dt,0);fxUpdate(dt,0);return}
   let sp=0;
@@ -197,7 +208,7 @@ function update(dt){
       for(const o of W.obs)if(!o.passed&&b.x>o.x+o.w){o.passed=1;scorePoint(o)}
     }
   }
-  if(st==='dying'){W.dyT+=dt;b.vy=Math.min(MAXV,b.vy+GRAV*dt);b.y+=b.vy*dt;b.rot=Math.min(1.55,b.rot+dt*5);if(b.y>GROUND-7){b.y=GROUND-7;b.vy=0}if(W.dyT>1.15)endRun()}
+  if(st==='dying'){W.dyT+=dt;b.vy=Math.min(MAXV,b.vy+GRAV*dt);b.y+=b.vy*dt;b.rot=Math.min(1.55,b.rot+dt*5);if(b.y>GROUND-7){b.y=GROUND-7;b.vy=0}if(W.dyT>1.5)endRun()}
   ambient(dt,sp);fxUpdate(dt,sp);
 }
 function ambient(dt,sp){
@@ -239,7 +250,7 @@ function missionsCheck(){const d=today();if(P.ms.date!==d||!Array.isArray(P.ms.l
 function mText(m){const d=MPOOL.find(x=>x.k===m.k);return d?d.f(m.n):''}
 function missionsRun(ev){missionsCheck();const out=[];for(const m of P.ms.list){if(m.done)continue;const d=MPOOL.find(x=>x.k===m.k),v=ev[m.k]||0;if(d&&d.max)m.p=Math.max(m.p,v);else m.p+=v;if(m.p>=m.n){m.p=m.n;m.done=1;P.coins+=m.rw;out.push(m)}}return out}
 const RANKS=[[65,'Улаанбаатарын домог'],[50,'Цэвэр агаарын эзэн'],[35,'100 айлын амьд үлдэгч'],[15,'Төвийн түгжрэлийн баатар'],[5,'Гэр хорооллын шувуу'],[0,'Шинэ жолооч']];
-const TIPS=['Зөвлөгөө: Prius 20 шувуу хүчилтөрөгч 40% бага зарцуулна.','Зөвлөгөө: N95 амны хаалт нэг удаа мөргөхөөс хамгаална.','Зөвлөгөө: Автобусны шар эгнээ дэлгэцийн дунд гарна. Дотор нь саадгүй, хурдан.','Зөвлөгөө: Цагдаагийн эскорт бүх саадыг 5 секунд нээнэ. Доорх машинууд гомдоллоно.','Зөвлөгөө: Яндангийн хар утаанд орвол O₂ 9-өөр хасагдана.','Мэдээ: Зайсанд цэвэр агаар бий. Тэнд 50 оноогоор хүрнэ.','Зөвлөгөө: Аарц уувал сэргэж, удирдлага хөнгөрнө, O₂ нэмэгдэнэ.','Мэдээ: Өдрийн сорил өнөөдөр бүх хүнд ижил зам өгнө.'];
+const TIPS=['Зөвлөгөө: Prius 20 шувуу хүчилтөрөгч 40% бага зарцуулна.','Зөвлөгөө: N95 амны хаалт нэг удаа мөргөхөөс хамгаална.','Зөвлөгөө: Автобусны шар эгнээ дэлгэцийн дунд гарна. Дотор нь саадгүй, хурдан.','Зөвлөгөө: Цагдаагийн эскорт бүх саадыг 5 секунд нээнэ. Доорх машинууд гомдоллоно.','Зөвлөгөө: Яндангийн хар утаанд орвол O₂ 9-өөр хасагдана.','Мэдээ: Зайсанд O₂ хагас хүртэл нөхөгдөнө. Тэнд 50 оноогоор хүрнэ.','Зөвлөгөө: Аарц уувал сэргэж, удирдлага хөнгөрнө, O₂ нэмэгдэнэ.','Мэдээ: Өдрийн сорил өнөөдөр бүх хүнд ижил зам өгнө.'];
 let OVER=null;
 function endRun(){
   if(!W||W.state==='over')return;

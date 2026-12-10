@@ -52,7 +52,8 @@ function rankRun(o){o.lbE=lbAdd(o.mode,o.score,o.day);o.grank=-1;if(!GLOBAL_OK||
     if(nb&&r&&r<=3&&SCR==='over')toast('Ранкингд #'+r+' байр!')})}
 function rkRename(){if(!GLOBAL_OK||!Object.keys(P.rkb).length)return;rkQueue({a:'n',n:P.name,t:Date.now()});rkFlush().then(n=>{if(n)rkLoad(true)})}
 function rkInit(){if(!GLOBAL_OK)return;rkTidy();if(P.rkq.length)setTimeout(()=>rkFlush(),1500)}
-function openRankWeb(){try{const w=window.open('ranking/','_blank');if(w)w.opener=null}catch(e){}}
+// same-tab navigation: a popup opened from the game loop (not directly inside the tap handler) is blocked on phones
+function openRankWeb(){try{save();location.href=new URL('ranking/',location.href).href}catch(e){}}
 function openRank(tab,from){RK.tab=tab||RK.tab;RK.from=from||'menu';setScreen('rank');rkLoad(false)}
 
 // name dialog (DOM, because typing needs a real input)
