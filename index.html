@@ -547,7 +547,7 @@ function newWorld(mode){
     pw:{n95:0,pol:0,cof:0,bus:0},pol:{x:-60,y:170,leave:0},
     zone:menu?1:0,lap:0,zv:{a:menu?1:0,b:menu?1:0,t:1},tint:0,banner:null,bonusLap:-1,bonusLeft:0,bonusK:0,
     nextGap:170,spawnX:LW+40,tt:60,pen:0,penKind:'',dyT:0,cause:'',honkT:1.5,
-    st:{lights:0,prius:0,cough:0,cars:0,power:0,police:0},cmpT:0,cmpI:0,lastLine:-1,laneLock:false,shake:0,flash:0,lowT:0,sayB:null,texts:[],lastTick:60};
+    st:{lights:0,prius:0,cough:0,cars:0,power:0,police:0},cmpT:0,cmpI:0,lastLine:-1,nextSay:4+((Math.random()*3)|0),laneLock:false,shake:0,flash:0,lowT:0,sayB:null,texts:[],lastTick:60};
   W.o2=W.o2max;
   for(let i=0;i<46;i++)W.snow.push({x:Math.random()*LW,y:Math.random()*(GROUND+TOP)-TOP,v:10+Math.random()*22,s:Math.random()<.25?2:1});
   for(let i=0;i<9;i++)W.smog.push({x:Math.random()*(LW+60),y:20+Math.random()*(GROUND-40),k:(Math.random()*3)|0,v:6+Math.random()*10});
@@ -633,8 +633,7 @@ function scorePoint(o){
   if(o.bot.t==='prius')W.st.prius++;
   W.st.cars+=2+((Math.random()*3)|0);
   popText('+1',W.bird.x+4,W.bird.y-16,'#ffe066');
-  let li=(Math.random()*SCORE_LINES.length)|0;if(li===W.lastLine)li=(li+1)%SCORE_LINES.length;W.lastLine=li;
-  say(SCORE_LINES[li],W.score%3===0?1:0);
+  if(W.score>=W.nextSay&&!W.sayB){W.nextSay=W.score+6+((Math.random()*4)|0);let li=(Math.random()*SCORE_LINES.length)|0;if(li===W.lastLine)li=(li+1)%SCORE_LINES.length;W.lastLine=li;say(SCORE_LINES[li])}
   checkZone();
 }
 function checkZone(){const z=zoneOfIdx(W.score),lap=Math.floor(W.score/LAP);
