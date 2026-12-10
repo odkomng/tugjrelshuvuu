@@ -1,0 +1,46 @@
+# Тоглогчдын илгээсэн оноог ntfy.sh-ээс татаж data/scores.json-д нэгтгэнэ.
+# Actions таб → "Ранкинг шинэчлэх" → "Run workflow" дарж гараар ч ажиллуулж болно.
+name: Ранкинг шинэчлэх
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ranking
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Оноо нэгтгэх
+        run: node ranking/update.js
+
+      - name: Хадгалах
+        run: |
+          if git diff --quiet -- data/scores.json; then
+            echo "Өөрчлөлт алга."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/scores.json
+          git commit -q -m "Ранкинг шинэчлэгдэв"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then exit 0; fi
+            git fetch -q origin main
+            if ! git rebase -q origin/main; then
+              git rebase --abort
+              echo "data/scores.json зэрэг засагдсан тул дараагийн удаа дахин нэгтгэнэ."
+              exit 0
+            fi
+          done
+          exit 1

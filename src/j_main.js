@@ -52,12 +52,12 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(0.034,Math.max
   try{if(SCR!=='pause')update(dt);render(dt)}catch(err){console.error(err)}
   UI.clicks.length=0;UI.keys.length=0}
 function start(data){
-  P=mergeProfile((data&&data.profile)||loadLocal());ensurePid();
+  P=mergeProfile((data&&data.profile)||loadLocal());ensurePid();rkInit();
   try{const h=window.claude&&window.claude.hot;if(h&&typeof h.snapshot==='function')h.snapshot(()=>({profile:P}))}catch(e){}
   resize();buildAssets();missionsCheck();dailyCheck();newWorld('menu');setScreen('menu');
   window.addEventListener('resize',resize);
   requestAnimationFrame(frame);
-  if(window.__tj)window.__tj({get W(){return W},get P(){return P},get SCR(){return SCR},setScreen,startGame,flap,endRun,update,render,newWorld,checkZone,take,addPick});
+  if(window.__tj)window.__tj({get W(){return W},get P(){return P},get SCR(){return SCR},get RK(){return RK},get OVER(){return OVER},setScreen,startGame,flap,endRun,update,render,newWorld,checkZone,take,addPick});
   try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d||null}).catch(()=>{})}catch(e){}
 }
 {const h=window.claude&&window.claude.hot;if(h&&typeof h.ready==='function')h.ready(start);else start((h&&h.data)||{})}

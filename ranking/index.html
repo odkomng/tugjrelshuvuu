@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ранкинг · Түгжрэл шувуу</title>
+<meta name="description" content="Түгжрэл шувуу тоглоомын бүх тоглогчийн ранкинг">
+<meta name="theme-color" content="#141a23">
+<style>
+:root{color-scheme:dark;--bg:#141a23;--ink:#e9eef5;--mute:#9fb4cc;--line:#0a0d12;--yellow:#ffd23f;--panel:#1d3150}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#2b3544 0%,#161d27 55%,#0c1017 100%) var(--bg);color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 32px}
+main{max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 20px}
+.sign{display:inline-flex;flex-direction:column;align-items:center;padding:8px 14px 9px;background:#2a8a45;color:#fff;
+  box-shadow:0 0 0 2px #fff,0 0 0 5px var(--line),0 6px 0 5px rgba(0,0,0,.35);text-transform:uppercase;letter-spacing:.06em;line-height:1.05}
+.sign span{font-weight:800;font-size:13px;opacity:.9}
+.sign b{font-weight:900;font-size:24px;color:var(--yellow)}
+.btn{font:700 15px/1 system-ui,-apple-system,sans-serif;min-height:44px;padding:12px 16px;border:0;border-radius:0;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--yellow);color:#2a1c00;box-shadow:inset 0 -4px 0 #c48d12,0 0 0 3px var(--line)}
+.btn.grey{background:#3a4658;color:var(--ink);box-shadow:inset 0 -4px 0 #263040,0 0 0 3px var(--line)}
+.btn:active{transform:translateY(2px)}
+.btn:focus-visible,select:focus-visible{outline:3px solid #7fd0ff;outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 3px 14px}
+nav .btn{min-width:0;padding:12px 4px;font-size:14px;white-space:nowrap}
+nav .btn[aria-pressed="false"]{background:#3a4658;color:var(--ink);box-shadow:inset 0 -4px 0 #263040,0 0 0 3px var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;margin:0 3px 10px;color:var(--mute);font-size:14px}
+select{font:inherit;color:var(--ink);background:#26324a;border:0;padding:6px 8px;box-shadow:0 0 0 2px var(--line)}
+.panel{background:var(--panel);box-shadow:0 0 0 3px var(--line),0 0 0 6px #2c4670;margin:0 6px}
+ol{list-style:none;margin:0;padding:6px 0}
+li{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:8px;padding:9px 14px;font-variant-numeric:tabular-nums}
+li+li{border-top:1px solid rgba(255,255,255,.06)}
+li .r{color:var(--mute);font-weight:700}
+li:nth-child(1) .r{color:#ffd23f}li:nth-child(2) .r{color:#dfe6ee}li:nth-child(3) .r{color:#e0a060}
+li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+li .s{font-weight:800;font-size:17px}
+li .id{display:block;font:12px/1.2 ui-monospace,Menlo,monospace;color:var(--mute);font-weight:400}
+li.me{background:rgba(255,210,63,.2);box-shadow:inset 4px 0 0 var(--yellow)}
+li.me .n{color:#ffe066}
+.empty{padding:28px 14px;text-align:center;color:var(--mute)}
+#me{min-height:24px;margin:16px 6px 0;color:#ffe066;text-align:center;font-weight:600}
+footer{margin:22px 6px 0;color:var(--mute);font-size:13px;line-height:1.5}
+footer .row{display:flex;gap:12px;margin-bottom:14px}
+footer .row .btn{flex:1}
+@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="sign"><span>Түгжрэл шувуу</span><b>Ранкинг</b></div>
+    <a class="btn" href="../">Тоглох →</a>
+  </header>
+  <nav aria-label="Горим">
+    <button class="btn" type="button" data-mode="endless" aria-pressed="true">Оргил цаг</button>
+    <button class="btn" type="button" data-mode="time" aria-pressed="false">60 сек</button>
+    <button class="btn" type="button" data-mode="daily" aria-pressed="false">Өдрийн сорил</button>
+  </nav>
+  <div class="bar"><span id="meta" aria-live="polite">Ачаалж байна…</span><select id="day" aria-label="Өдөр" hidden></select></div>
+  <div class="panel"><ol id="list"></ol></div>
+  <p id="me"></p>
+  <footer>
+    <div class="row"><button class="btn grey" type="button" id="refresh">Шинэчлэх</button><a class="btn grey" href="../">Тоглоом руу</a></div>
+    Оноо бүр тоглогчийн төхөөрөмж дээрх түлхүүрээр баталгаажна. Шинэ оноо шууд харагдах ба 30 минут тутам GitHub дээр хадгалагдана.
+  </footer>
+</main>
+<script src="core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const R = window.TJRank;
+  const $ = id => document.getElementById(id);
+  const list = $('list'), meta = $('meta'), meEl = $('me'), daySel = $('day');
+  const showIds = new URLSearchParams(location.search).has('ids');
+  const p2 = n => (n < 10 ? '0' : '') + n;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  let mode = 'endless', day = today(), st = null, myId = '', busy = false;
+
+  // Тоглоомын профайлаас өөрийн id-г олно (нэг домэйн дээр байвал)
+  try {
+    const prof = JSON.parse(localStorage.getItem('tugjrel-shuvuu-v1') || 'null');
+    if (prof && prof.rk && prof.rk.x && prof.rk.y && R.supported()) R.idOf(prof.rk.x, prof.rk.y).then(id => { myId = id; render(); });
+  } catch (e) {}
+
+  function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function fmtTime(sec) { if (!sec) return ''; const d = new Date(sec * 1000); return p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+
+  function render() {
+    document.querySelectorAll('nav .btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    daySel.hidden = mode !== 'daily';
+    list.textContent = '';
+    if (!st) return;
+    if (mode === 'daily') {
+      const days = Object.keys(st.daily).concat([today()]).filter((d, i, a) => a.indexOf(d) === i).sort().reverse();
+      daySel.textContent = '';
+      days.forEach(d => { const o = el('option', null, d === today() ? 'Өнөөдөр' : d.replace(/-/g, '.')); o.value = d; daySel.appendChild(o); });
+      daySel.value = day;
+    }
+    const rows = R.board(st, mode, day);
+    const n = rows.length;
+    meta.textContent = n + ' тоглогч' + (st.updated ? ' · хадгалсан ' + fmtTime(st.updated) : '') + (st.live ? '' : ' · шууд мэдээлэл ирсэнгүй');
+    if (!n) { list.appendChild(el('li', 'empty', mode === 'daily' ? 'Энэ өдөр хэн ч тоглоогүй байна.' : 'Одоохондоо оноо алга. Эхнийх нь болоорой!')); }
+    rows.slice(0, 100).forEach((r, i) => {
+      const li = el('li', r.id === myId ? 'me' : '');
+      li.appendChild(el('span', 'r', '#' + (i + 1)));
+      const nm = el('span', 'n', R.nameOf(st, r.id));
+      if (showIds) nm.appendChild(el('span', 'id', r.id));
+      li.appendChild(nm);
+      li.appendChild(el('span', 's', String(r.s)));
+      list.appendChild(li);
+    });
+    const mr = myId ? R.rankOf(rows, myId) : 0;
+    meEl.textContent = mr ? 'Таны байр: #' + mr + ' · ' + rows[mr - 1].s + ' оноо' : '';
+  }
+
+  function load() {
+    if (busy) return;
+    busy = true;
+    if (!st) meta.textContent = 'Ачаалж байна…';
+    R.load({ extra: ['../data/scores.json'] }).then(s => { st = s; render(); }, () => {
+      if (!st) { meta.textContent = 'Холбогдсонгүй. Дахин оролдоно уу.'; list.textContent = ''; list.appendChild(el('li', 'empty', 'Ранкинг ачаалж чадсангүй.')); }
+    }).then(() => { busy = false; });
+  }
+
+  document.querySelector('nav').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    mode = b.dataset.mode;
+    if (mode === 'daily') day = today();
+    render();
+  });
+  daySel.addEventListener('change', () => { day = daySel.value; render(); });
+  $('refresh').addEventListener('click', load);
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  if (!R || !R.supported()) { meta.textContent = 'Энэ хөтөч ранкинг харуулж чадахгүй байна.'; return; }
+  load();
+})();
+</script>
+</body>
+</html>

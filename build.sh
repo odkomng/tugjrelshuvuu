@@ -4,6 +4,9 @@ cd "$(dirname "$0")"
 {
   cat src/a_head.html
   echo "<script>"
+  cat ranking/core.js
+  echo "</script>"
+  echo "<script>"
   echo "(()=>{"
   echo "'use strict';"
   for f in src/b_core.js src/c_font.js src/d_sprites.js src/e_bg.js src/f_audio.js src/g_world.js src/h_draw.js src/i_ui.js src/i2_rank.js src/j_main.js; do cat "$f"; echo; done
