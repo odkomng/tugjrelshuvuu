@@ -17,7 +17,7 @@ function rkKeys(){if(RK.k)return Promise.resolve(RK.k);
   if(!RK.kp)RK.kp=TJR.keys(P.rk).then(k=>{if(k.fresh){P.rk={x:k.x,y:k.y,d:k.d};save()}RK.k=k;return k}).catch(e=>{RK.kp=null;throw e});
   return RK.kp}
 function rkTidy(){const td=today();P.rkq=(Array.isArray(P.rkq)?P.rkq:[]).filter(q=>q&&Date.now()-q.t<108e6);
-  for(const k in P.rkb)if(k.indexOf('daily:')===0&&k!=='daily:'+td)delete P.rkb[k]}
+  for(const o of [P.rkb,P.rkt])for(const k in o)if(k.indexOf('daily:')===0&&k!=='daily:'+td)delete o[k]}
 function rkQueue(pl){rkTidy();
   P.rkq=P.rkq.filter(q=>pl.a==='n'?q.a!=='n':!(q.a==='s'&&q.m===pl.m&&q.d===pl.d&&q.s<=pl.s));
   P.rkq.push(pl);if(P.rkq.length>8)P.rkq.splice(0,P.rkq.length-8);save()}
@@ -32,13 +32,21 @@ function rkMine(st){if(!RK.k)return;const now=Math.floor(Date.now()/1000);let ch
 function rkLoad(force){if(!GLOBAL_OK)return Promise.resolve(null);if(RK.lp)return RK.lp;
   if(!force&&RK.st&&Date.now()-RK.at<45000)return Promise.resolve(RK.st);
   RK.loading=1;RK.err=0;
-  RK.lp=rkKeys().catch(()=>null).then(()=>TJR.load({extra:['data/scores.json']})).then(st=>{rkMine(st);RK.st=st;RK.at=Date.now();return st})
+  RK.lp=rkKeys().catch(()=>null).then(()=>TJR.load({extra:['data/scores.json'],me:RK.k?RK.k.id:''})).then(st=>{rkMine(st);RK.st=st;RK.at=Date.now();rkHeal(st);return st})
     .catch(()=>{RK.err=1;return RK.st}).then(st=>{RK.loading=0;RK.lp=null;return st});
   return RK.lp}
+// a sent best that GitHub still has not saved after 6 h (e.g. the scheduled job was late and ntfy dropped it after 12 h) is sent again
+function rkHeal(st){if(RK.healed||!st||!st.saved)return;RK.healed=1;rkTidy();const now=Date.now(),td=today();let q=0;
+  for(const key in P.rkb){const v=P.rkb[key],isD=key.indexOf('daily:')===0,m=isD?'daily':key,d=isD?key.slice(6):'';
+    if(!(v>0)||(isD&&d!==td)||(!isD&&m!=='endless'&&m!=='time'))continue;
+    if((isD?(st.saved.daily[d]||0):(st.saved[m]||0))>=v||now-(P.rkt[key]||0)<216e5)continue;
+    if(P.rkq.some(x=>x.a==='s'&&x.m===m&&(x.d||'')===d&&x.s>=v))continue;
+    const pl={a:'s',m,s:v,n:myName(),t:now};if(isD)pl.d=d;P.rkt[key]=now;rkQueue(pl);q++}
+  if(q)rkFlush()}
 function rkList(st,m){return TJR.board(st,m,m==='daily'?today():'')}
 function rankRun(o){o.lbE=lbAdd(o.mode,o.score,o.day);o.grank=-1;if(!GLOBAL_OK||o.score<=0)return;o.grank=0;
   rkTidy();const key=o.mode==='daily'?'daily:'+o.day:o.mode,nb=o.score>(P.rkb[key]||0);
-  if(nb){P.rkb[key]=o.score;const pl={a:'s',m:o.mode,s:o.score,n:myName(),z:o.zr,k:P.skin,t:Date.now()};if(o.mode==='daily')pl.d=o.day;rkQueue(pl)}
+  if(nb){P.rkb[key]=o.score;P.rkt[key]=Date.now();const pl={a:'s',m:o.mode,s:o.score,n:myName(),z:o.zr,k:P.skin,t:Date.now()};if(o.mode==='daily')pl.d=o.day;rkQueue(pl)}
   (nb?rkFlush():Promise.resolve(0)).then(()=>rkLoad(nb)).then(st=>{
     const r=st&&RK.k?TJR.rankOf(TJR.board(st,o.mode,o.mode==='daily'?o.day:''),RK.k.id):0;o.grank=r||-1;
     if(nb&&r&&r<=3&&SCR==='over')toast('Ранкингд #'+r+' байр!')})}

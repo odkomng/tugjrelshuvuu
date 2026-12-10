@@ -26,7 +26,7 @@ function pickW(r,list){let s=0;for(const e of list)s+=e[1];let v=r()*s;for(const
 
 // ===== profile =====
 const KEY='tugjrel-shuvuu-v1';
-function defProfile(){return{v:1,coins:0,owned:{basic:1},skin:'basic',best:{endless:0,time:0},daily:{date:'',best:0,tries:0},sound:1,music:1,streak:0,last:'',ms:{date:'',list:[],done:[]},st:{runs:0,o2:0,pts:0,cough:0,lights:0,maxz:0,zaisan:0},help:0,name:'',pid:'',nskip:'',lb:{endless:[],time:[],day:'',daily:[]},rk:{},rkb:{},rkq:[]}}
+function defProfile(){return{v:1,coins:0,owned:{basic:1},skin:'basic',best:{endless:0,time:0},daily:{date:'',best:0,tries:0},sound:1,music:1,streak:0,last:'',ms:{date:'',list:[],done:[]},st:{runs:0,o2:0,pts:0,cough:0,lights:0,maxz:0,zaisan:0},help:0,name:'',pid:'',nskip:'',lb:{endless:[],time:[],day:'',daily:[]},rk:{},rkb:{},rkt:{},rkq:[]}}
 function mergeProfile(src){const p=defProfile();if(!src||typeof src!=='object')return p;for(const k in p){if(src[k]===undefined||src[k]===null)continue;if(p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k])&&typeof src[k]==='object')Object.assign(p[k],src[k]);else if(typeof src[k]===typeof p[k])p[k]=src[k]}return p}
 let P=defProfile();
 function loadLocal(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}

@@ -255,12 +255,20 @@
     };
     return next();
   }
+  function savedOf(st, id) {
+    const pick = L => { const r = (L || []).find(e => e.id === id); return r ? r.s : 0; };
+    const out = { endless: pick(st.endless), time: pick(st.time), daily: {} };
+    for (const d of Object.keys(st.daily)) { const s = pick(st.daily[d]); if (s) out.daily[d] = s; }
+    return out;
+  }
   // Браузерт: GitHub дээрх файл + сүүлийн мессежүүд → бүрэн ранкинг
   function load(opt) {
     opt = opt || {};
     const urls = [CFG.data + '?t=' + Math.floor(Date.now() / 60000)].concat(opt.extra || []);
     return getJSON(urls).then(normState, () => null).then(file => {
       const st = file || emptyState();
+      // GitHub-д аль хэдийн хадгалагдсан өөрийн оноо (дахин илгээх эсэхийг шийдэхэд)
+      if (file && opt.me) st.saved = savedOf(st, opt.me);
       return fetchInbox(st.last || 'all').then(lines => mergeInbox(st, lines).then(() => { st.live = true; }), e => {
         if (!file) throw e;
         st.live = false;
