@@ -1,24 +1,28 @@
 {
   "v": 1,
-  "updated": 1796955529,
-  "last": "xbwBi39xNWSw",
+  "updated": 1796971799,
+  "last": "5v4YmzsrIujN",
   "ban": [],
   "players": {
-    "Msc4un8X6xLM4GE5": {"n":"Man on the Moon","nt":1796955366117},
+    "7jyKAencmebTRHRm": {"n":"ema","nt":1796963399422},
+    "Msc4un8X6xLM4GE5": {"n":"Man on the Moon","nt":1796960018195},
     "cW8B2o8Ik7hRY0wP": {"n":"Uriel","nt":1796951643317},
-    "tqxMwsyCWnGJIvOk": {"n":"Od","nt":1796918549091}
+    "tqxMwsyCWnGJIvOk": {"n":"Od","nt":1796960076625}
   },
   "endless": [
     {"id":"Msc4un8X6xLM4GE5","s":121,"t":1796955123},
-    {"id":"cW8B2o8Ik7hRY0wP","s":65,"t":1796951643}
+    {"id":"tqxMwsyCWnGJIvOk","s":120,"t":1796960076},
+    {"id":"cW8B2o8Ik7hRY0wP","s":65,"t":1796951643},
+    {"id":"7jyKAencmebTRHRm","s":23,"t":1796963399}
   ],
   "time": [
     {"id":"Msc4un8X6xLM4GE5","s":48,"t":1796955123},
-    {"id":"cW8B2o8Ik7hRY0wP","s":44,"t":1796951643}
+    {"id":"cW8B2o8Ik7hRY0wP","s":44,"t":1796951643},
+    {"id":"tqxMwsyCWnGJIvOk","s":38,"t":1796960076}
   ],
   "daily": {
     "2026-12-11": [
-      {"id":"Msc4un8X6xLM4GE5","s":47,"t":1796955366},
+      {"id":"Msc4un8X6xLM4GE5","s":60,"t":1796960018},
       {"id":"tqxMwsyCWnGJIvOk","s":34,"t":1796918549}
     ]
   }
