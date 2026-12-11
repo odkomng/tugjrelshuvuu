@@ -1,10 +1,21 @@
 {
   "v": 1,
-  "updated": 0,
-  "last": "",
+  "updated": 1796954978,
+  "last": "mbYp27Ey4QRt",
   "ban": [],
-  "players": {},
-  "endless": [],
-  "time": [],
-  "daily": {}
+  "players": {
+    "cW8B2o8Ik7hRY0wP": {"n":"Uriel","nt":1796951643317},
+    "tqxMwsyCWnGJIvOk": {"n":"Od","nt":1796918549091}
+  },
+  "endless": [
+    {"id":"cW8B2o8Ik7hRY0wP","s":65,"t":1796951643}
+  ],
+  "time": [
+    {"id":"cW8B2o8Ik7hRY0wP","s":44,"t":1796951643}
+  ],
+  "daily": {
+    "2026-12-11": [
+      {"id":"tqxMwsyCWnGJIvOk","s":34,"t":1796918549}
+    ]
+  }
 }
