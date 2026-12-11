@@ -64,7 +64,7 @@ footer .row .btn{flex:1}
   <p id="me"></p>
   <footer>
     <div class="row"><button class="btn grey" type="button" id="refresh">Шинэчлэх</button><a class="btn grey" href="../">Тоглоом руу</a></div>
-    Оноо бүр тоглогчийн төхөөрөмж дээрх түлхүүрээр баталгаажна. Шинэ оноо шууд харагдах ба 30 минут тутам GitHub дээр хадгалагдана.
+    «Оргил цаг», «60 сек»-ийн ранкинг бүх цагаар хадгалагдана. Өдрийн сорил өдөр бүр шинээр эхэлнэ. Оноо бүр тоглогчийн төхөөрөмж дээрх түлхүүрээр баталгаажиж, GitHub дээр хадгалагдана.
   </footer>
 </main>
 <script src="core.js"></script>
@@ -101,7 +101,7 @@ footer .row .btn{flex:1}
     }
     const rows = R.board(st, mode, day);
     const n = rows.length;
-    meta.textContent = n + ' тоглогч' + (st.updated ? ' · хадгалсан ' + fmtTime(st.updated) : '') + (st.live ? '' : ' · шууд мэдээлэл ирсэнгүй');
+    meta.textContent = (mode === 'daily' ? 'Өдрийн сорил' : 'Бүх цагийн шилдэг') + ' · ' + n + ' тоглогч' + (st.updated ? ' · хадгалсан ' + fmtTime(st.updated) : '') + (st.live ? '' : ' · шууд мэдээлэл ирсэнгүй');
     if (!n) { list.appendChild(el('li', 'empty', mode === 'daily' ? 'Энэ өдөр хэн ч тоглоогүй байна.' : 'Одоохондоо оноо алга. Эхнийх нь болоорой!')); }
     rows.slice(0, 100).forEach((r, i) => {
       const li = el('li', r.id === myId ? 'me' : '');

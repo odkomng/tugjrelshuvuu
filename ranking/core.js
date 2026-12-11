@@ -4,6 +4,8 @@
    Урсгал:
    1. Тоглогч бүр төхөөрөмж дээрээ ECDSA түлхүүр үүсгэнэ. Түүний хэш нь тоглогчийн id болно.
    2. Шинэ дээд оноогоо гарын үсэг зурж ntfy.sh сэдэв рүү илгээнэ (бүртгэл, нууц үг шаардлагагүй).
+      Мессежийг 70 цагийн хойшлуулсан хүргэлттэй илгээдэг тул ntfy.sh түүнийг ~3.4 хоног хадгална
+      (энгийн мессежийг 12 цаг л хадгалдаг). Унших үед sched=1 гэж хүргэгдээгүйг нь ч авна.
    3. GitHub Actions 30 минут тутам шинэ мессежүүдийг шалгаж data/scores.json-д нэгтгэнэ.
    4. Тоглоом ба ранкингийн хуудас тэр файлыг уншаад, сүүлийн мессежүүдийг өөрсдөө нэмж харуулна.
    Гарын үсэг таарахгүй, хэтэрсэн оноотой мессежийг хаяна. Хэн нэгэн өөр тоглогчийн нэрийг сольж чадахгүй. */
@@ -16,8 +18,10 @@
     data: 'https://raw.githubusercontent.com/odkomng/tugjrelshuvuu/main/data/scores.json',
     keep: { endless: 500, time: 500, daily: 200 },
     days: 14,
-    maxScore: 999
+    maxScore: 999,
+    delay: '70h'
   };
+  const BACKUP = 3 * 86400 + 129600; // хойшлуулсан хүргэлт + цагийн зөрүү
   const MODES = ['endless', 'time', 'daily'];
   const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
   const SIG = { name: 'ECDSA', hash: 'SHA-256' };
@@ -109,15 +113,18 @@
     try { p = JSON.parse(m.p); } catch (e) { return null; }
     if (!p || typeof p !== 'object') return null;
     const t = Number(p.t);
-    if (!isFinite(t) || Math.abs(t / 1000 - o.time) > 129600) return null;
+    if (!isFinite(t)) return null;
+    const ts = Math.floor(t / 1000);
+    // ntfy-ийн time нь хүргэх цаг: хойшлуулсан мессеж гарын үсэг зурснаас 70 цагийн дараа хүргэгдэнэ
+    if (ts > o.time + 129600 || ts < o.time - BACKUP || ts > nowSec() + 129600) return null;
     const n = cleanName(p.n);
-    const r = { mid: String(o.id || ''), time: Math.floor(o.time), x: m.x, y: m.y, g: m.g, p: m.p, a: p.a, t, n: n.length >= 2 ? n : '' };
+    const r = { mid: String(o.id || ''), time: Math.min(Math.floor(o.time), ts), x: m.x, y: m.y, g: m.g, p: m.p, a: p.a, t, n: n.length >= 2 ? n : '' };
     if (p.a === 's') {
       if (MODES.indexOf(p.m) < 0) return null;
       const s = Number(p.s);
       if (!(s >= 1 && s <= CFG.maxScore && Math.floor(s) === s)) return null;
       r.m = p.m; r.s = s;
-      if (p.m === 'daily') { if (!dayOK(p.d, o.time)) return null; r.d = p.d; }
+      if (p.m === 'daily') { if (!dayOK(p.d, ts)) return null; r.d = p.d; }
     } else if (p.a === 'n') {
       if (!r.n) return null;
     } else return null;
@@ -149,7 +156,7 @@
     if (st.ban.indexOf(id) >= 0) return false;
     let ch = false;
     const pl = st.players[id];
-    if (r.n && (!pl || (r.t > pl.nt && r.n !== pl.n))) { st.players[id] = { n: r.n, nt: r.t }; ch = true; }
+    if (r.n && (!pl || r.t > pl.nt)) { st.players[id] = { n: r.n, nt: r.t }; ch = true; }
     if (r.a === 's') {
       const L = board(st, r.m, r.d, true);
       const row = L.find(e => e.id === id);
@@ -227,21 +234,41 @@
     return out;
   }
   function fetchInbox(since, ms) {
-    const u = CFG.ntfy + '/' + CFG.topic + '/json?poll=1&since=' + encodeURIComponent(since || 'all');
+    const u = CFG.ntfy + '/' + CFG.topic + '/json?poll=1&sched=1&since=' + encodeURIComponent(since || 'all');
     return fetchT(u, { method: 'GET', cache: 'no-store' }, ms || 9000).then(r => {
       if (!r.ok) throw new Error('ntfy ' + r.status);
       return r.text();
     }).then(parseNDJSON);
   }
+  const idMemo = new Map();
+  function idCached(x, y) { const k = x + '.' + y; if (!idMemo.has(k)) idMemo.set(k, idOf(x, y)); return idMemo.get(k); }
+  function wouldChange(st, id, r) {
+    if (st.ban.indexOf(id) >= 0) return false;
+    const pl = st.players[id];
+    if (r.n && (!pl || r.t > pl.nt)) return true;
+    if (r.a !== 's') return false;
+    const row = board(st, r.m, r.d).find(e => e.id === id);
+    return !row || r.s > row.s;
+  }
   // ntfy-ийн мөрүүдийг шалгаж төлөвт нэгтгэнэ
   function mergeInbox(st, lines) {
     const recs = [];
     let last = '';
-    for (const o of lines) { if (o && o.id && o.event === 'message') last = String(o.id); const r = parseRec(o); if (r) recs.push(r); }
-    return Promise.all(recs.map(verify)).then(ids => {
-      let changed = 0, valid = 0;
-      recs.forEach((r, i) => { if (!ids[i]) return; valid++; if (apply(st, ids[i], r)) changed++; });
-      return { changed, valid, count: lines.length, last };
+    const seen = new Set();
+    for (const o of lines) {
+      if (o && o.id && o.event === 'message') last = String(o.id);
+      const r = parseRec(o);
+      if (r && !seen.has(r.g)) { seen.add(r.g); recs.push(r); } // нөөц хуулбар нь ижил гарын үсэгтэй
+    }
+    // Төлөвт нөлөөлөхгүй (бага оноо, хуучин нэр, давхар) мессежийн гарын үсгийг шалгах шаардлагагүй.
+    // Оноо зөвхөн өсдөг, nt зөвхөн ахидаг тул эхний төлөвөөр шийдэхэд аюулгүй.
+    return Promise.all(recs.map(r => idCached(r.x, r.y))).then(pre => {
+      const need = recs.map((r, i) => wouldChange(st, pre[i], r));
+      return Promise.all(recs.map((r, i) => need[i] ? verify(r) : null)).then(ids => {
+        let changed = 0, valid = 0;
+        recs.forEach((r, i) => { if (!ids[i]) return; valid++; if (apply(st, ids[i], r)) changed++; });
+        return { changed, valid, count: lines.length, skipped: need.filter(x => !x).length, last };
+      });
     });
   }
   function getJSON(urls, ms) {
@@ -293,10 +320,15 @@
     const p = JSON.stringify(payload);
     return subtle().sign(SIG, k.priv, enc(p)).then(sig => JSON.stringify({ v: 1, x: k.x, y: k.y, p, g: b64u(sig) }));
   }
+  // 70 цагийн хойшлуулсан хүргэлттэй илгээнэ (ntfy.sh ~3.4 хоног хадгална). Болохгүй бол энгийнээр.
   function post(msg, ms) {
-    return fetchT(CFG.ntfy + '/' + CFG.topic, { method: 'POST', body: msg }, ms || 10000).then(r => {
+    const send = q => fetchT(CFG.ntfy + '/' + CFG.topic + q, { method: 'POST', body: msg }, ms || 10000).then(r => {
       if (!r.ok) throw new Error('ntfy ' + r.status);
       return true;
+    });
+    return send('?delay=' + encodeURIComponent(CFG.delay)).catch(e => {
+      if (/ntfy 429/.test(String(e && e.message))) throw e;
+      return send('');
     });
   }
   function rankOf(L, id) { for (let i = 0; i < L.length; i++) if (L[i].id === id) return i + 1; return 0; }

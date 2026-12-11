@@ -17,7 +17,7 @@ function rkKeys(){if(RK.k)return Promise.resolve(RK.k);
   if(!RK.kp)RK.kp=TJR.keys(P.rk).then(k=>{if(k.fresh){P.rk={x:k.x,y:k.y,d:k.d};save()}RK.k=k;return k}).catch(e=>{RK.kp=null;throw e});
   return RK.kp}
 function rkTidy(){const td=today();P.rkq=(Array.isArray(P.rkq)?P.rkq:[]).filter(q=>q&&Date.now()-q.t<108e6);
-  for(const o of [P.rkb,P.rkt])for(const k in o)if(k.indexOf('daily:')===0&&k!=='daily:'+td)delete o[k]}
+  for(const o of [P.rkb,P.rkt2])for(const k in o)if(k.indexOf('daily:')===0&&k!=='daily:'+td)delete o[k]}
 function rkQueue(pl){rkTidy();
   P.rkq=P.rkq.filter(q=>pl.a==='n'?q.a!=='n':!(q.a==='s'&&q.m===pl.m&&q.d===pl.d&&q.s<=pl.s));
   P.rkq.push(pl);if(P.rkq.length>8)P.rkq.splice(0,P.rkq.length-8);save()}
@@ -35,23 +35,25 @@ function rkLoad(force){if(!GLOBAL_OK)return Promise.resolve(null);if(RK.lp)retur
   RK.lp=rkKeys().catch(()=>null).then(()=>TJR.load({extra:['data/scores.json'],me:RK.k?RK.k.id:''})).then(st=>{rkMine(st);RK.st=st;RK.at=Date.now();rkHeal(st);return st})
     .catch(()=>{RK.err=1;return RK.st}).then(st=>{RK.loading=0;RK.lp=null;return st});
   return RK.lp}
-// a sent best that GitHub still has not saved after 6 h (e.g. the scheduled job was late and ntfy dropped it after 12 h) is sent again
+// all-time safety net: a best score (sent earlier, or only in this device's own top list) that GitHub has not saved yet is sent again.
+// backups stay on ntfy.sh ~3.4 days, so a recent send (P.rkt2) is trusted for 2 days
+function localBest(m){const L=m==='daily'?(P.lb.day===today()?P.lb.daily:[]):(P.lb[m]||[]);let b=0;for(const e of L)if(e&&e.s>b)b=e.s;return b}
 function rkHeal(st){if(RK.healed||!st||!st.saved)return;RK.healed=1;rkTidy();const now=Date.now(),td=today();let q=0;
-  for(const key in P.rkb){const v=P.rkb[key],isD=key.indexOf('daily:')===0,m=isD?'daily':key,d=isD?key.slice(6):'';
-    if(!(v>0)||(isD&&d!==td)||(!isD&&m!=='endless'&&m!=='time'))continue;
-    if((isD?(st.saved.daily[d]||0):(st.saved[m]||0))>=v||now-(P.rkt[key]||0)<216e5)continue;
-    if(P.rkq.some(x=>x.a==='s'&&x.m===m&&(x.d||'')===d&&x.s>=v))continue;
-    const pl={a:'s',m,s:v,n:myName(),t:now};if(isD)pl.d=d;P.rkt[key]=now;rkQueue(pl);q++}
-  if(q)rkFlush()}
+  for(const m of ['endless','time','daily']){const key=m==='daily'?'daily:'+td:m,sent=P.rkb[key]||0,v=Math.max(sent,localBest(m));
+    if(!(v>0)||(m==='daily'?(st.saved.daily[td]||0):(st.saved[m]||0))>=v)continue;
+    if(v<=sent&&now-(P.rkt2[key]||0)<1728e5)continue;
+    if(P.rkq.some(x=>x.a==='s'&&x.m===m&&(x.d||'')===(m==='daily'?td:'')&&x.s>=v))continue;
+    const pl={a:'s',m,s:v,n:myName(),t:now};if(m==='daily')pl.d=td;P.rkb[key]=v;P.rkt2[key]=now;rkQueue(pl);q++}
+  if(q)rkFlush().then(n=>{if(n)rkLoad(true)})}
 function rkList(st,m){return TJR.board(st,m,m==='daily'?today():'')}
 function rankRun(o){o.lbE=lbAdd(o.mode,o.score,o.day);o.grank=-1;if(!GLOBAL_OK||o.score<=0)return;o.grank=0;
   rkTidy();const key=o.mode==='daily'?'daily:'+o.day:o.mode,nb=o.score>(P.rkb[key]||0);
-  if(nb){P.rkb[key]=o.score;P.rkt[key]=Date.now();const pl={a:'s',m:o.mode,s:o.score,n:myName(),z:o.zr,k:P.skin,t:Date.now()};if(o.mode==='daily')pl.d=o.day;rkQueue(pl)}
+  if(nb){P.rkb[key]=o.score;P.rkt2[key]=Date.now();const pl={a:'s',m:o.mode,s:o.score,n:myName(),z:o.zr,k:P.skin,t:Date.now()};if(o.mode==='daily')pl.d=o.day;rkQueue(pl)}
   (nb?rkFlush():Promise.resolve(0)).then(()=>rkLoad(nb)).then(st=>{
     const r=st&&RK.k?TJR.rankOf(TJR.board(st,o.mode,o.mode==='daily'?o.day:''),RK.k.id):0;o.grank=r||-1;
     if(nb&&r&&r<=3&&SCR==='over')toast('Ранкингд #'+r+' байр!')})}
 function rkRename(){if(!GLOBAL_OK||!Object.keys(P.rkb).length)return;rkQueue({a:'n',n:P.name,t:Date.now()});rkFlush().then(n=>{if(n)rkLoad(true)})}
-function rkInit(){if(!GLOBAL_OK)return;rkTidy();if(P.rkq.length)setTimeout(()=>rkFlush(),1500)}
+function rkInit(){if(!GLOBAL_OK)return;rkTidy();setTimeout(()=>{(P.rkq.length?rkFlush():Promise.resolve(0)).then(()=>rkLoad(false))},1500)}
 // same-tab navigation: a popup opened from the game loop (not directly inside the tap handler) is blocked on phones
 function openRankWeb(){try{save();location.href=new URL('ranking/',location.href).href}catch(e){}}
 function openRank(tab,from){RK.tab=tab||RK.tab;RK.from=from||'menu';setScreen('rank');rkLoad(false)}
@@ -71,7 +73,7 @@ function drawRank(){dim(0.62);streetSign(LW/2,Math.round(8+TOP*0.3),[['Ранк�
   RANK_TABS.forEach((t,i)=>{if(btn('rt'+t[0],8+i*68,y,64,20,t[1],{c:RK.tab===t[0]?'yellow':'grey',key:i===0?'1':i===1?'2':'3'}))RK.tab=t[0]});
   y+=28;const st=GLOBAL_OK?RK.st:null,ld=GLOBAL_OK&&RK.loading,myId=RK.k?RK.k.id:'';
   const all=st?rkList(st,RK.tab):null;
-  const src=!GLOBAL_OK?'Энэ төхөөрөмжийн ранкинг':all?'Бүх тоглогч · '+all.length+' хүн':ld?'Ачаалж байна...':RK.err?'Холбогдсонгүй. Энэ төхөөрөмжийнх:':'Бүх тоглогч';
+  const src=!GLOBAL_OK?'Энэ төхөөрөмжийн ранкинг':all?(RK.tab==='daily'?'Өнөөдөр · ':'Бүх цагийн шилдэг · ')+all.length+' хүн':ld?'Ачаалж байна...':RK.err?'Холбогдсонгүй. Энэ төхөөрөмжийнх:':'Бүх тоглогч';
   text(src,LW/2,y,{c:'#cfe3f5',o:'#0a0d12',a:'c'});y+=12;
   const list=all?all.slice(0,10).map(e=>({n:TJR.nameOf(st,e.id),s:e.s,me:e.id===myId})):(ld?[]:localList(RK.tab)),rowH=17;panel(8,y,200,10*rowH+8);
   if(!list.length)text(ld?'...':'Одоохондоо оноо алга',LW/2,y+80,{c:'#dfe8f2',a:'c'});
