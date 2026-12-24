@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updated": 1797389723,
+  "updated": 1798129619,
   "last": "hwBN78hVEm6d",
   "ban": [],
   "players": {
@@ -28,10 +28,6 @@
   "daily": {
     "2026-12-15": [
       {"id":"vW64EvvzMaZf6mEu","s":57,"t":1797317990}
-    ],
-    "2026-12-11": [
-      {"id":"Msc4un8X6xLM4GE5","s":60,"t":1796960018},
-      {"id":"tqxMwsyCWnGJIvOk","s":34,"t":1796918549}
     ]
   }
 }
